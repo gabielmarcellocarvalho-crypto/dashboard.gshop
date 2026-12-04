@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Positive Co. — DEN · Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --brand-accent: #C0F139;
+  --brand-dark: #283308;
+  --sidebar-w: 220px;
+  --topbar-h: 58px;
+  --bg: #0A0A0A;
+  --surface: #111111;
+  --surface2: #161616;
+  --sidebar-bg: #0D0D0D;
+  --border: #1E1E1E;
+  --border2: #252525;
+  --text-1: #F0F0F0;
+  --text-2: #888888;
+  --text-3: #4A4A4A;
+  --status-g: #22C55E;
+  --status-y: #F59E0B;
+  --status-r: #EF4444;
+  --font-h: 'Poppins', sans-serif;
+  --font-b: 'DM Sans', sans-serif;
+  --t: 0.18s ease;
+  --t-brand: 0.3s ease;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:var(--bg);color:var(--text-1);font-family:var(--font-b);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+
+/* LAYOUT */
+.layout{display:flex;height:100vh;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;z-index:10;}
+.s-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.s-logo img{height:26px;width:auto;filter:brightness(0) invert(1);opacity:.85;}
+.s-logo-text{font-family:var(--font-h);font-size:14px;font-weight:700;color:var(--brand-accent);letter-spacing:-.02em;transition:color var(--t-brand);}
+.s-section{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);padding:16px 16px 6px;}
+.s-nav{flex:1;overflow-y:auto;padding:6px 8px 0;}
+.s-nav::-webkit-scrollbar{display:none;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;transition:background var(--t),color var(--t);margin-bottom:2px;color:var(--text-2);font-size:12.5px;font-weight:500;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text-1);}
+.nav-item.active{background:rgba(192,241,57,.1);color:var(--brand-accent);transition:background var(--t-brand),color var(--t-brand);}
+.nav-item.active .ni{opacity:1;color:var(--brand-accent);transition:color var(--t-brand);}
+.ni{width:15px;height:15px;flex-shrink:0;opacity:.5;}
+.nav-inactive{opacity:.35;pointer-events:none;}
+.s-footer{padding:12px 14px;border-top:1px solid var(--border);}
+.s-user{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.s-avatar{width:27px;height:27px;border-radius:50%;background:linear-gradient(135deg,var(--brand-accent),var(--brand-dark));display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:10px;font-weight:700;color:#0A0A0A;flex-shrink:0;transition:background var(--t-brand);}
+.s-uname{font-size:12px;font-weight:500;color:var(--text-1);}
+.s-urole{font-size:10px;color:var(--text-3);}
+.s-credit{font-size:10px;color:var(--text-3);}
+.s-credit strong{color:var(--text-2);font-weight:500;}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+/* TOPBAR */
+.topbar{height:var(--topbar-h);min-height:var(--topbar-h);background:var(--sidebar-bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:12px;z-index:9;}
+.tb-title{font-family:var(--font-h);font-size:14px;font-weight:600;color:var(--text-1);white-space:nowrap;}
+.tb-div{width:1px;height:18px;background:var(--border);flex-shrink:0;}
+.brand-pills{display:flex;gap:3px;}
+.bp{padding:4px 10px;border-radius:100px;font-size:11.5px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all var(--t);white-space:nowrap;color:var(--text-2);background:transparent;font-family:var(--font-b);}
+.bp:hover{color:var(--text-1);background:rgba(255,255,255,.05);}
+.bp.active{color:#0A0A0A;background:var(--brand-accent);font-weight:600;transition:all var(--t-brand);}
+.tb-spacer{flex:1;}
+.date-range{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-size:11.5px;color:var(--text-2);white-space:nowrap;}
+.btn-upd{display:flex;align-items:center;gap:6px;background:var(--brand-accent);color:#0A0A0A;border:none;border-radius:7px;padding:6px 13px;font-family:var(--font-h);font-size:11.5px;font-weight:700;cursor:pointer;transition:opacity var(--t),background var(--t-brand);white-space:nowrap;}
+.btn-upd:hover{opacity:.82;}
+.tb-ts{font-size:10.5px;color:var(--text-3);white-space:nowrap;}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:18px 20px;background:var(--bg);}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:100px;}
+
+/* PACE BANNER */
+.pace{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--status-y);border-radius:10px;padding:15px 18px;margin-bottom:10px;animation:fadeUp .3s ease .05s both;}
+.pace-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.pace-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);}
+.pace-pill{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600;background:rgba(245,158,11,.1);color:var(--status-y);border:1px solid rgba(245,158,11,.2);}
+.pace-nums{display:flex;align-items:flex-end;gap:28px;margin-bottom:11px;flex-wrap:wrap;}
+.pn{display:flex;flex-direction:column;gap:1px;}
+.pn-lbl{font-size:9.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;}
+.pn-val{font-family:var(--font-h);font-size:17px;font-weight:700;color:var(--text-1);line-height:1.2;}
+.pn-val.y{color:var(--status-y);}
+.pn-val.r{color:var(--status-r);}
+.pn-val.sm{font-size:13px;}
+.pace-bar-bg{height:5px;background:var(--border2);border-radius:100px;overflow:visible;position:relative;margin-bottom:7px;}
+.pace-bar-fill{height:100%;width:86.1%;background:var(--status-y);border-radius:100px;position:relative;}
+.pace-bar-fill::after{content:'86,1%';position:absolute;right:0;top:-18px;font-size:10px;font-weight:700;color:var(--status-y);transform:translateX(50%);white-space:nowrap;}
+.pace-note{font-size:10px;color:var(--text-3);}
+
+/* ALERTS */
+.alerts{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;animation:fadeUp .3s ease .1s both;}
+.al{display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:500;white-space:nowrap;border:1px solid transparent;}
+.al.r{background:rgba(239,68,68,.07);color:#F87171;border-color:rgba(239,68,68,.18);}
+.al.y{background:rgba(245,158,11,.07);color:#FBB040;border-color:rgba(245,158,11,.18);}
+.al.g{background:rgba(255,255,255,.03);color:var(--text-3);border-color:var(--border);}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;}
+.sec-title{font-family:var(--font-h);font-size:12.5px;font-weight:600;color:var(--text-1);}
+.sec-hint{font-size:10px;color:var(--text-3);}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:6px;animation:fadeUp .3s ease .15s both;}
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:14px;cursor:default;transition:border-color var(--t),transform var(--t);position:relative;overflow:hidden;}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:9px 9px 0 0;}
+.kcard.sg::before{background:var(--status-g);}
+.kcard.sy::before{background:var(--status-y);}
+.kcard.sr::before{background:var(--status-r);}
+.kcard.sn::before{background:var(--border2);}
+.kcard:hover{border-color:var(--border2);transform:translateY(-1px);}
+.kc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:7px;}
+.kc-lbl{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);line-height:1.3;}
+.kc-src{font-size:9px;color:var(--text-3);background:rgba(255,255,255,.03);padding:1px 5px;border-radius:4px;border:1px solid var(--border);flex-shrink:0;}
+.kc-val{font-family:var(--font-h);font-size:20px;font-weight:700;color:var(--text-1);line-height:1.2;margin-bottom:5px;letter-spacing:-.02em;}
+.kc-bot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px;}
+.kc-var{display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;}
+.kc-var.up{color:var(--status-g);}
+.kc-var.dn{color:var(--status-r);}
+.kc-var.nt{color:var(--text-3);}
+.kc-meta{font-size:10.5px;color:var(--text-3);}
+.kc-status{display:flex;align-items:center;gap:5px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.dot.g{background:var(--status-g);box-shadow:0 0 5px rgba(34,197,94,.5);}
+.dot.y{background:var(--status-y);box-shadow:0 0 5px rgba(245,158,11,.5);}
+.dot.r{background:var(--status-r);box-shadow:0 0 5px rgba(239,68,68,.5);}
+.dot.n{background:var(--text-3);}
+.kc-stxt{font-size:10px;color:var(--text-3);}
+.kpi-note{font-size:10px;color:var(--text-3);margin-top:7px;padding:5px 10px;background:rgba(255,255,255,.02);border-radius:6px;border:1px solid var(--border);margin-bottom:18px;}
+
+/* CHART SECTION */
+.chart-sec{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px;animation:fadeUp .3s ease .2s both;}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:11px;flex-wrap:wrap;gap:8px;}
+.chart-title{font-family:var(--font-h);font-size:12.5px;font-weight:600;color:var(--text-1);margin-bottom:2px;}
+.chart-sub{font-size:10.5px;color:var(--text-3);}
+.chart-legend{display:flex;align-items:center;gap:14px;}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-2);}
+.leg-line{width:18px;height:2px;border-radius:2px;}
+.period-pills{display:flex;gap:4px;margin-bottom:12px;}
+.pp{padding:3px 10px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--text-2);background:transparent;font-family:var(--font-b);transition:all var(--t);}
+.pp:hover{background:rgba(255,255,255,.04);color:var(--text-1);}
+.pp.active{background:rgba(192,241,57,.08);border-color:rgba(192,241,57,.25);color:var(--brand-accent);transition:all var(--t-brand);}
+.chart-wrap{position:relative;height:210px;}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1.9fr;gap:14px;margin-bottom:16px;animation:fadeUp .3s ease .25s both;}
+
+/* DONUT */
+.donut-sec{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;}
+.donut-body{display:flex;gap:14px;align-items:center;margin-top:12px;}
+.donut-wrap{position:relative;width:120px;min-width:120px;height:120px;}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
+.dc-lbl{font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;display:block;}
+.dc-val{font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--text-1);display:block;line-height:1.2;}
+.donut-leg{}
+.dl-item{display:flex;align-items:center;gap:6px;padding:2.5px 0;font-size:10.5px;}
+.dl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dl-name{flex:1;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;}
+.dl-pct{font-weight:600;color:var(--text-1);font-size:11px;}
+
+/* TABLE */
+.table-sec{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;}
+.ttabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:12px;}
+.ttab{padding:5px 13px 9px;font-size:11.5px;font-weight:500;color:var(--text-3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all var(--t);white-space:nowrap;font-family:var(--font-b);}
+.ttab:hover{color:var(--text-2);}
+.ttab.active{color:var(--brand-accent);border-bottom-color:var(--brand-accent);transition:all var(--t-brand);}
+.ctable{width:100%;border-collapse:collapse;}
+.ctable th{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);text-align:left;padding:0 0 9px;border-bottom:1px solid var(--border);}
+.ctable th:not(:first-child){text-align:right;}
+.ctable td{padding:8px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,.025);color:var(--text-2);}
+.ctable td:not(:first-child){text-align:right;font-family:var(--font-h);font-weight:500;color:var(--text-1);font-size:11.5px;}
+.ctable tr:last-child td{border-bottom:none;}
+.vc{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-weight:700!important;}
+.vc.pos{color:var(--status-g)!important;}
+.vc.neg{color:var(--status-r)!important;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.live-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--status-g);animation:pulse 2s ease infinite;margin-right:3px;vertical-align:middle;}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.brand-pills .bp:nth-child(4),.brand-pills .bp:nth-child(5){display:none;}}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr);}.two-col{grid-template-columns:1fr;}}
+@media(max-width:600px){.kpi-grid{grid-template-columns:1fr;}.sidebar{display:none;}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="s-logo">
+    <img src="https://positiveco.com.br/cdn/shop/files/Positive_co_logo.png?v=1770229328&width=122" alt="Positive Co."
+      onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+    <span class="s-logo-text" style="display:none;">Positive Co.</span>
+  </div>
+  <div class="s-section">Navegação</div>
+  <nav class="s-nav">
+    <div class="nav-item active">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/>
+        <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/>
+      </svg>Overview
+    </div>
+    <div class="nav-item nav-inactive">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M8 3v10M3 8l5-5 5 5"/>
+      </svg>Mídia Paga
+    </div>
+    <div class="nav-item nav-inactive">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 3h12l-4 5v4l-4-2V8Z"/>
+      </svg>Funil / CRO
+    </div>
+    <div class="nav-item nav-inactive">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="8" cy="5.5" r="2.5"/><path d="M2.5 13.5c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4"/>
+      </svg>CRM
+    </div>
+    <div class="nav-item nav-inactive">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="6.5" cy="6.5" r="4"/><path d="M10 10l3.5 3.5"/>
+      </svg>SEO
+    </div>
+    <div class="nav-item nav-inactive">
+      <svg class="ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/>
+      </svg>Metas
+    </div>
+  </nav>
+  <div class="s-footer">
+    <div class="s-user">
+      <div class="s-avatar">V4</div>
+      <div>
+        <div class="s-uname">Pedro Arruda</div>
+        <div class="s-urole">Gestor de Tráfego</div>
+      </div>
+    </div>
+    <div class="s-credit">Gerenciado por <strong>V4 Company Carvalho</strong></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <span class="tb-title">Overview</span>
+    <div class="tb-div"></div>
+    <div class="brand-pills" id="brandPills">
+      <button class="bp active" data-a="#C0F139" data-d="#283308" onclick="setBrand(this)">Todas</button>
+      <button class="bp" data-a="#7DCC50" data-d="#1A3A1A" onclick="setBrand(this)">Jungle</button>
+      <button class="bp" data-a="#4A9EFF" data-d="#0A1628" onclick="setBrand(this)">Plant Power</button>
+      <button class="bp" data-a="#F0A050" data-d="#3D1F0A" onclick="setBrand(this)">A Tal da Castanha</button>
+      <button class="bp" data-a="#C084FC" data-d="#1A0A2E" onclick="setBrand(this)">Possible</button>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="date-range">
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="2" width="10" height="9" rx="1.5"/><path d="M4 1v2M8 1v2M1 5h10"/></svg>
+      DE <strong style="color:var(--text-1);margin:0 3px;">01/05/2026</strong>
+      <span style="color:var(--text-3)">→</span>
+      ATÉ <strong style="color:var(--text-1);margin:0 3px;">28/05/2026</strong>
+    </div>
+    <button class="btn-upd" onclick="doUpdate(this)">
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.5 6A4.5 4.5 0 1 1 6 1.5"/><path d="M10.5 1.5v4H6.5"/></svg>
+      Atualizar
+    </button>
+    <span class="tb-ts"><span class="live-dot"></span>Atualizado 14:32 · Atualiza em 03:28</span>
+  </header>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- PACE -->
+    <div class="pace">
+      <div class="pace-head">
+        <span class="pace-lbl">⚡ Pace — Maio/2026</span>
+        <span class="pace-pill">⚠ Atenção — Abaixo da Meta</span>
+      </div>
+      <div class="pace-nums">
+        <div class="pn"><span class="pn-lbl">Meta Mensal</span><span class="pn-val">R$ 450.000</span></div>
+        <div class="pn"><span class="pn-lbl">Realizado (28d)</span><span class="pn-val">R$ 387.450</span></div>
+        <div class="pn"><span class="pn-lbl">Projeção Fechamento</span><span class="pn-val y">R$ 428.710</span></div>
+        <div class="pn"><span class="pn-lbl">Pace Atual</span><span class="pn-val sm">R$ 13.837<span style="font-size:11px;color:var(--text-3)">/dia</span></span></div>
+        <div class="pn"><span class="pn-lbl">Necessário p/ Meta</span><span class="pn-val r sm">R$ 20.228<span style="font-size:11px;color:var(--text-3)">/dia</span></span></div>
+      </div>
+      <div style="margin:0 0 6px;padding-top:4px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:7px;">
+          <span style="font-size:9.5px;color:var(--text-3)">R$ 0</span>
+          <span style="font-size:9.5px;color:var(--text-3)">Meta: R$ 450.000</span>
+        </div>
+        <div class="pace-bar-bg"><div class="pace-bar-fill"></div></div>
+      </div>
+      <p class="pace-note">Fonte: Shopify (receita net). Projeção = pace atual × dias totais do mês.</p>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="alerts">
+      <div class="al r">🔴 ROAS Shopify 1,21x — abaixo da meta (&lt;1,5x)</div>
+      <div class="al r">🔴 CPS R$0,77 — acima do alvo (meta R$0,55)</div>
+      <div class="al y">🟡 Pace 86,1% — projeção abaixo da meta mensal</div>
+      <div class="al y">🟡 CRM 3,75% rep. — meta: 7% (2026)</div>
+      <div class="al g">⚠ Revi/WhatsApp — UTM quebrado, dados indisponíveis</div>
+      <div class="al g">⚠ instagram.com sem UTM — 11.893 sessões excluídas dos denominadores</div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="sec-head">
+      <span class="sec-title">KPIs do Negócio</span>
+      <span class="sec-hint">Comparativo vs. mês anterior · Shopify + GA4</span>
+    </div>
+    <div class="kpi-grid">
+
+      <div class="kcard sy">
+        <div class="kc-top"><span class="kc-lbl">Receita Gross</span><span class="kc-src">Shopify</span></div>
+        <div class="kc-val">R$ 387.450</div>
+        <div class="kc-bot">
+          <span class="kc-var up">▲ +12,3%</span>
+          <span class="kc-meta">Meta: R$ 450.000</span>
+        </div>
+        <div class="kc-status"><span class="dot y"></span><span class="kc-stxt">86,1% da meta · gross antes de descontos</span></div>
+      </div>
+
+      <div class="kcard sy">
+        <div class="kc-top"><span class="kc-lbl">Receita Net</span><span class="kc-src">Shopify</span></div>
+        <div class="kc-val">R$ 316.480</div>
+        <div class="kc-bot">
+          <span class="kc-var up">▲ +9,8%</span>
+          <span class="kc-meta">Meta: R$ 380.000</span>
+        </div>
+        <div class="kc-status"><span class="dot y"></span><span class="kc-stxt">83,3% da meta · gross − descontos − devoluções</span></div>
+      </div>
+
+      <div class="kcard sy">
+        <div class="kc-top"><span class="kc-lbl">Pedidos</span><span class="kc-src">Shopify</span></div>
+        <div class="kc-val">1.362</div>
+        <div class="kc-bot">
+          <span class="kc-var up">▲ +8,1%</span>
+          <span class="kc-meta">Meta: 1.600</span>
+        </div>
+        <div class="kc-status"><span class="dot y"></span><span class="kc-stxt">85,1% da meta · pedidos aprovados</span></div>
+      </div>
+
+      <div class="kcard sg">
+        <div class="kc-top"><span class="kc-lbl">Ticket Médio Net</span><span class="kc-src">Shopify</span></div>
+        <div class="kc-val">R$ 232,36</div>
+        <div class="kc-bot">
+          <span class="kc-var up">▲ +1,8%</span>
+          <span class="kc-meta">Meta: R$ 230</span>
+        </div>
+        <div class="kc-status"><span class="dot g"></span><span class="kc-stxt">✓ Acima da meta · net_sales / pedidos</span></div>
+      </div>
+
+      <div class="kcard sr">
+        <div class="kc-top"><span class="kc-lbl">ROAS Shopify</span><span class="kc-src">Calculado</span></div>
+        <div class="kc-val">1,21x</div>
+        <div class="kc-bot">
+          <span class="kc-var dn">▼ −0,08x</span>
+          <span class="kc-meta">Meta: 1,80x</span>
+        </div>
+        <div class="kc-status"><span class="dot r"></span><span class="kc-stxt">Headline KPI · Net Shopify / (Meta+Google)</span></div>
+      </div>
+
+      <div class="kcard sr">
+        <div class="kc-top"><span class="kc-lbl">CPS</span><span class="kc-src">Calculado</span></div>
+        <div class="kc-val">R$ 0,77</div>
+        <div class="kc-bot">
+          <span class="kc-var dn">▲ +R$0,06</span>
+          <span class="kc-meta">Meta: R$ 0,55</span>
+        </div>
+        <div class="kc-status"><span class="dot r"></span><span class="kc-stxt">Invest total / Sessões GA4 · menor = melhor</span></div>
+      </div>
+
+      <div class="kcard sr">
+        <div class="kc-top"><span class="kc-lbl">Taxa Conversão</span><span class="kc-src">Calculado</span></div>
+        <div class="kc-val">0,39%</div>
+        <div class="kc-bot">
+          <span class="kc-var up" style="color:var(--text-3)">▲ +0,02pp</span>
+          <span class="kc-meta">Meta: 1,25%</span>
+        </div>
+        <div class="kc-status"><span class="dot r"></span><span class="kc-stxt">Pedidos Shopify / Sessões GA4</span></div>
+      </div>
+
+      <div class="kcard sn">
+        <div class="kc-top"><span class="kc-lbl">Investimento Total</span><span class="kc-src">Meta + Google</span></div>
+        <div class="kc-val">R$ 261.603</div>
+        <div class="kc-bot">
+          <span class="kc-var nt">▲ +18,2%</span>
+          <span class="kc-meta" style="font-size:9.5px;">Meta R$184.200 · Google R$77.403</span>
+        </div>
+        <div class="kc-status"><span class="dot n"></span><span class="kc-stxt">Neutro — sem meta definida</span></div>
+      </div>
+
+      <div class="kcard sg">
+        <div class="kc-top"><span class="kc-lbl">Desconto Médio/Pedido</span><span class="kc-src">Shopify</span></div>
+        <div class="kc-val">R$ 52,11 <span style="font-size:13px;color:var(--text-3)">18,3%</span></div>
+        <div class="kc-bot">
+          <span class="kc-var up">▼ −0,3pp</span>
+          <span class="kc-meta">Alerta: &gt;20% do gross</span>
+        </div>
+        <div class="kc-status"><span class="dot g"></span><span class="kc-stxt">✓ Dentro do limite · (gross−net)/pedidos</span></div>
+      </div>
+
+    </div>
+    <p class="kpi-note">⚠ Receita e pedidos: Shopify (fonte primária). CPS e Taxa Conversão usam GA4 como denominador (property 513361433). Gap estrutural GA4 vs Shopify ~8,9% — estrutural, não corrigir. ROAS Shopify = receita net Shopify / investimento total, sem viés de atribuição dupla.</p>
+
+    <!-- LINE CHART -->
+    <div class="chart-sec">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Receita Shopify × Investimento Diário — Mai/2026</div>
+          <div class="chart-sub">Defasagem típica: receita da semana N reflete investimento N−1</div>
+        </div>
+        <div class="chart-legend">
+          <div class="leg-item"><div class="leg-line" style="background:#C0F139;"></div>Receita (eixo esq.)</div>
+          <div class="leg-item"><div class="leg-line" style="background:#F59E0B;border-top:2px dashed #F59E0B;height:0;"></div>Investimento (eixo dir.)</div>
+        </div>
+      </div>
+      <div class="period-pills">
+        <button class="pp" onclick="setPeriod(7,this)">7D</button>
+        <button class="pp" onclick="setPeriod(14,this)">14D</button>
+        <button class="pp active" onclick="setPeriod(28,this)">28D</button>
+        <button class="pp" onclick="setPeriod(28,this)">MÊS</button>
+      </div>
+      <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+    </div>
+
+    <!-- TWO COL -->
+    <div class="two-col">
+
+      <!-- DONUT -->
+      <div class="donut-sec">
+        <div class="sec-title">Mix de Receita por Canal</div>
+        <p style="font-size:10px;color:var(--text-3);margin-top:3px;">Mai/2026 · GA4 last-click · ⚠ deflacionado ~9% vs Shopify</p>
+        <div class="donut-body">
+          <div class="donut-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center">
+              <span class="dc-lbl">GA4 Total</span>
+              <span class="dc-val">R$ 316k</span>
+            </div>
+          </div>
+          <div class="donut-leg" id="donutLeg"></div>
+        </div>
+      </div>
+
+      <!-- COMPARISON TABLE -->
+      <div class="table-sec">
+        <div class="sec-title" style="margin-bottom:11px;">Comparativo de Período</div>
+        <div class="ttabs">
+          <div class="ttab active" onclick="setTab(this,'sem')">Semana vs Anterior</div>
+          <div class="ttab" onclick="setTab(this,'mes')">Mês vs Anterior</div>
+          <div class="ttab" onclick="setTab(this,'ano')">Mês vs Ano Anterior</div>
+        </div>
+        <table class="ctable">
+          <thead>
+            <tr>
+              <th>KPI</th>
+              <th id="th-a">21–27/Mai</th>
+              <th id="th-b">14–20/Mai</th>
+              <th>Variação</th>
+            </tr>
+          </thead>
+          <tbody id="ctbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+</div>
+
+<script>
+// ================================================
+// DATA — TODO: substituir por chamadas de API reais
+// ================================================
+
+// TODO: conectar Shopify Admin API (positiveco.myshopify.com)
+const shopifyData = {
+  receitaGross:387450, receitaNet:316480, pedidos:1362,
+  ticketMedioNet:232.36, descontoMedio:52.11, descontoPerc:18.3,
+  metaMensal:450000, projecaoFechamento:428710, diasDecorridos:28, diasTotais:31, pace:86.1
+};
+
+// TODO: conectar GA4 Data API (Property: 513361433)
+// REGRA: usar SOMENTE evento 'purchase' — campo 'conversions' está misconfigured
+const ga4Data = {
+  sessoes:339744, sessoesMeta:142400, sessoesGoogle:74680,
+  sessoesOrganico:61154, sessoesDireto:30577, sessoesCRM:12740,
+  sessoesInstagramSemUTM:11893, // exibir separado — NÃO incluir em denominadores
+  sessoesOutros:6301
+};
+
+// TODO: conectar Meta Ads Marketing API (BM: 163360692042847)
+const metaData = {
+  investimento:184200, roasGerenciador:3.42, cpm:17.82,
+  ctr:1.53, cpc:11.64, impressoes:10325000, cliques:158200,
+  compras:891, receitaAtribuida:629964
+};
+
+// TODO: conectar Google Ads API (Customer ID: 640-827-6005)
+const googleData = {
+  investimento:77403, roasGerenciador:2.18, cpc:4.22,
+  conversoes:312, impressoes:1840000, cliques:18344, receitaAtribuida:168739
+};
+
+// Calculados em runtime
+const calc = {
+  investimentoTotal:261603,
+  roasShopify:1.21,  // headline = net Shopify / invest total — sem dupla atribuição
+  roasGa4:1.08,      // deflacionado ~9% vs Shopify — só comparação entre canais
+  cps:0.77,          // invest total / sessões GA4 — NUNCA usar Shopify sessions
+  taxaConversao:0.39 // pedidos Shopify / sessões GA4 (denominador misto)
+};
+
+// Série temporal 28 dias
+const LABELS = ['01/05','02/05','03/05','04/05','05/05','06/05','07/05','08/05','09/05','10/05','11/05','12/05','13/05','14/05','15/05','16/05','17/05','18/05','19/05','20/05','21/05','22/05','23/05','24/05','25/05','26/05','27/05','28/05'];
+const RECEITA = [8200,11400,9800,14200,18600,21400,16800,12200,9400,13600,17800,22100,19400,15200,11800,16400,20800,23600,18200,14400,10600,15800,21200,24800,19600,16200,12400,17800];
+const INVEST  = [9200,8800,9100,10200,11400,12100,9800,8600,9400,10800,11200,13400,11800,10200,9000,11600,13200,14800,12400,10600,9200,12800,14600,16200,13400,11800,10200,13600];
+
+// Mix de canais
+const MIX = [
+  {n:'Meta Ads',p:42,c:'#4A9EFF'},
+  {n:'Google Ads',p:22,c:'#F0A050'},
+  {n:'Orgânico (SEO)',p:18,c:'#22C55E'},
+  {n:'Direto',p:9,c:'#888888'},
+  {n:'CRM (email+WA)',p:3.75,c:'#C084FC'},
+  {n:'Meta sem UTM ⚠',p:3.5,c:'#EF4444'},
+  {n:'Outros',p:1.75,c:'#475569'}
+];
+
+// Comparativo semana
+const COMP_SEM = [
+  {k:'Receita Gross',   a:'R$ 96.240', b:'R$ 88.640', v:'+8,6%',  pos:true},
+  {k:'Receita Net',     a:'R$ 78.610', b:'R$ 73.200', v:'+7,4%',  pos:true},
+  {k:'Pedidos',         a:'338',        b:'308',        v:'+9,7%',  pos:true},
+  {k:'Ticket Médio Net',a:'R$ 232,57', b:'R$ 237,66', v:'−2,1%',  pos:false},
+  {k:'Investimento',    a:'R$ 68.420', b:'R$ 57.930', v:'+18,1%', pos:false},
+  {k:'ROAS Shopify',    a:'1,15x',      b:'1,27x',      v:'−9,4%',  pos:false},
+  {k:'CPS',             a:'R$ 0,82',   b:'R$ 0,71',   v:'+15,5%', pos:false},
+  {k:'Taxa Conversão',  a:'0,37%',      b:'0,41%',      v:'−1,0pp', pos:false},
+  {k:'Sessões GA4',     a:'83.440',     b:'81.620',     v:'+2,2%',  pos:true}
+];
+
+const COMP_MES = [
+  {k:'Receita Gross',   a:'R$ 387.450', b:'R$ 342.610', v:'+13,1%', pos:true},
+  {k:'Receita Net',     a:'R$ 316.480', b:'R$ 281.320', v:'+12,5%', pos:true},
+  {k:'Pedidos',         a:'1.362',       b:'1.198',       v:'+13,7%', pos:true},
+  {k:'Ticket Médio Net',a:'R$ 232,36',  b:'R$ 234,82',  v:'−1,0%',  pos:false},
+  {k:'Investimento',    a:'R$ 261.603', b:'R$ 218.440', v:'+19,8%', pos:false},
+  {k:'ROAS Shopify',    a:'1,21x',       b:'1,29x',       v:'−6,2%',  pos:false},
+  {k:'CPS',             a:'R$ 0,77',    b:'R$ 0,68',    v:'+13,2%', pos:false},
+  {k:'Taxa Conversão',  a:'0,39%',       b:'0,44%',       v:'−1,1pp', pos:false},
+  {k:'Sessões GA4',     a:'339.744',     b:'321.235',     v:'+5,8%',  pos:true}
+];
+
+// ================================================
+// BRAND SWITCHER
+// ================================================
+function setBrand(btn) {
+  document.querySelectorAll('.bp').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const a = btn.dataset.a, d = btn.dataset.d;
+  document.documentElement.style.setProperty('--brand-accent', a);
+  document.documentElement.style.setProperty('--brand-dark', d);
+  if (window._lc) {
+    window._lc.data.datasets[0].borderColor = a;
+    window._lc.data.datasets[0].backgroundColor = a+'18';
+    window._lc.data.datasets[0].pointBackgroundColor = a;
+    window._lc.update('none');
+  }
+}
+
+// ================================================
+// UPDATE
+// ================================================
+function doUpdate(btn) {
+  btn.style.opacity='.5'; btn.textContent='Atualizando...';
+  setTimeout(()=>{
+    const now=new Date(), h=String(now.getHours()).padStart(2,'0'), m=String(now.getMinutes()).padStart(2,'0');
+    btn.innerHTML='<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.5 6A4.5 4.5 0 1 1 6 1.5"/><path d="M10.5 1.5v4H6.5"/></svg> Atualizar';
+    btn.style.opacity='';
+    document.querySelector('.tb-ts').innerHTML=`<span class="live-dot"></span>Atualizado ${h}:${m} · Atualiza em 05:00`;
+  },1200);
+}
+
+// ================================================
+// PERIOD SELECTOR
+// ================================================
+function setPeriod(days, btn) {
+  document.querySelectorAll('.pp').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  if (window._lc) {
+    window._lc.data.labels = LABELS.slice(-days);
+    window._lc.data.datasets[0].data = RECEITA.slice(-days);
+    window._lc.data.datasets[1].data = INVEST.slice(-days);
+    window._lc.update();
+  }
+}
+
+// ================================================
+// TABLE
+// ================================================
+function setTab(el, mode) {
+  document.querySelectorAll('.ttab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const data = mode==='sem' ? COMP_SEM : COMP_MES;
+  if (mode==='sem') {
+    document.getElementById('th-a').textContent='21–27/Mai';
+    document.getElementById('th-b').textContent='14–20/Mai';
+  } else {
+    document.getElementById('th-a').textContent='Mai/2026';
+    document.getElementById('th-b').textContent='Abr/2026';
+  }
+  renderTable(data);
+}
+
+function renderTable(data) {
+  document.getElementById('ctbody').innerHTML = data.map(r=>`
+    <tr>
+      <td>${r.k}</td>
+      <td>${r.a}</td>
+      <td>${r.b}</td>
+      <td><div class="vc ${r.pos?'pos':'neg'}">${r.pos?'▲':'▼'} ${r.v}</div></td>
+    </tr>`).join('');
+}
+
+// ================================================
+// DONUT LEGEND
+// ================================================
+function renderLegend() {
+  document.getElementById('donutLeg').innerHTML = MIX.map(c=>`
+    <div class="dl-item">
+      <div class="dl-dot" style="background:${c.c}"></div>
+      <span class="dl-name">${c.n}</span>
+      <span class="dl-pct">${c.p}%</span>
+    </div>`).join('');
+}
+
+// ================================================
+// CHARTS
+// ================================================
+function initCharts() {
+  Chart.defaults.color='#4A4A4A';
+  Chart.defaults.font.family="'DM Sans', sans-serif";
+
+  // LINE
+  const lCtx = document.getElementById('lineChart').getContext('2d');
+  const gR = lCtx.createLinearGradient(0,0,0,210);
+  gR.addColorStop(0,'#C0F13930'); gR.addColorStop(1,'#C0F13900');
+  const gI = lCtx.createLinearGradient(0,0,0,210);
+  gI.addColorStop(0,'#F59E0B20'); gI.addColorStop(1,'#F59E0B00');
+
+  window._lc = new Chart(lCtx, {
+    type:'line',
+    data:{
+      labels:LABELS,
+      datasets:[
+        {label:'Receita Shopify',data:RECEITA,borderColor:'#C0F139',backgroundColor:gR,
+         borderWidth:2,pointRadius:0,pointHoverRadius:4,pointBackgroundColor:'#C0F139',
+         fill:true,tension:.4,yAxisID:'y'},
+        {label:'Investimento',data:INVEST,borderColor:'#F59E0B',backgroundColor:gI,
+         borderWidth:2,borderDash:[5,3],pointRadius:0,pointHoverRadius:4,
+         pointBackgroundColor:'#F59E0B',fill:true,tension:.4,yAxisID:'y1'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#181818',borderColor:'#2A2A2A',borderWidth:1,
+          titleColor:'#666',bodyColor:'#F0F0F0',padding:10,
+          callbacks:{label:c=>{
+            const v=(c.raw).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0});
+            return ` ${c.dataset.label}: ${v}`;
+          }}
+        }
+      },
+      scales:{
+        x:{grid:{color:'#161616',drawBorder:false},
+           ticks:{font:{size:10},color:'#4A4A4A',maxRotation:0,maxTicksLimit:8}},
+        y:{position:'left',grid:{color:'#161616',drawBorder:false},
+           ticks:{font:{size:10},color:'#7DB520',
+             callback:v=>'R$'+(v>=1000?(v/1000).toFixed(0)+'k':v)}},
+        y1:{position:'right',grid:{drawOnChartArea:false},
+            ticks:{font:{size:10},color:'#C47A08',
+              callback:v=>'R$'+(v>=1000?(v/1000).toFixed(0)+'k':v)}}
+      }
+    }
+  });
+
+  // DONUT
+  const dCtx = document.getElementById('donutChart').getContext('2d');
+  new Chart(dCtx, {
+    type:'doughnut',
+    data:{
+      labels:MIX.map(c=>c.n),
+      datasets:[{data:MIX.map(c=>c.p),backgroundColor:MIX.map(c=>c.c),
+                 borderColor:'#111111',borderWidth:2,hoverOffset:5}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#181818',borderColor:'#2A2A2A',borderWidth:1,
+          titleColor:'#666',bodyColor:'#F0F0F0',padding:10,
+          callbacks:{label:c=>` ${c.label}: ${c.raw}%`}
+        }
+      }
+    }
+  });
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded',()=>{
+  initCharts();
+  renderTable(COMP_SEM);
+  renderLegend();
+});
+</script>
+</body>
+</html>
