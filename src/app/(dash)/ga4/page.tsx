@@ -171,8 +171,8 @@ function Geografia({ d, falha }: { d: RespostaGA4; falha: React.ReactNode }) {
   const por = useMemo(() => new Map(d.estados.map(e => [e.uf, e])), [d.estados])
   const val = (e: EstadoGA | undefined) => (e ? (met === 'conv' ? e.conv : e[met]) : null)
   const max = Math.max(...d.estados.map(e => val(e) ?? 0), 0)
-  // São Paulo costuma ter várias vezes o volume do 2º estado: raiz quadrada para os outros não sumirem. Conversão é taxa, fica linear.
-  const escala = (x: number) => (met === 'conv' ? x : Math.sqrt(x))
+  // São Paulo tem dezenas de vezes o volume do 2º estado: escala logarítmica para os outros não sumirem. Conversão é taxa, fica linear.
+  const escala = (x: number) => (met === 'conv' || max <= 0 ? x : Math.log1p(x * max) / Math.log1p(max))
   const ativo = por.get(foco || uf)
   const cidades = uf ? d.cidades.filter(c => c.uf === uf) : d.cidades
   return (
@@ -214,7 +214,7 @@ function Geografia({ d, falha }: { d: RespostaGA4; falha: React.ReactNode }) {
                   </dl>
                 </> : <p>Passe o mouse num estado para ver os números.</p>}
                 <div className="ga-esc"><span>{fmtGeo(met, 0)}</span><i style={{ background: `linear-gradient(90deg, ${tom(0)}, ${tom(1)})` }} /><span>{fmtGeo(met, max)}</span></div>
-                <p className="nota">Cinza: sem sessões.{met !== 'conv' && ' Cor em escala de raiz quadrada.'}</p>
+                <p className="nota">Cinza: sem sessões.{met !== 'conv' && ' Cor em escala logarítmica.'}</p>
               </div>
             </div>
             <ol className="ga-rank">{[...d.estados].sort((x, y) => (val(y) ?? 0) - (val(x) ?? 0)).slice(0, 5).map((e, i) => <li key={e.uf}><span>{i + 1}. {e.uf}</span><strong>{fmtGeo(met, val(e))}</strong></li>)}</ol>

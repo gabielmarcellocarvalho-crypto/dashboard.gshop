@@ -116,8 +116,8 @@ async function rodar(rels: Rel[], de: string, ate: string, forcar: boolean) {
 const RELS: Rel[] = [
   { id: 'kpis', dims: [], mets: ['sessions', 'totalUsers', 'newUsers', 'ecommercePurchases', 'purchaseRevenue', 'engagementRate', 'averageSessionDuration'], comparar: true },
   { id: 'diario', dims: ['date'], mets: SEG },
-  { id: 'estados', dims: ['region', 'regionId'], mets: SEG, filtro: BR, ordem: 'sessions', limite: 40 },
-  { id: 'cidades', dims: ['city', 'regionId'], mets: SEG, filtro: BR, ordem: 'sessions', limite: 100 },
+  { id: 'estados', dims: ['region'], mets: SEG, filtro: BR, ordem: 'sessions', limite: 40 },
+  { id: 'cidades', dims: ['city', 'region'], mets: SEG, filtro: BR, ordem: 'sessions', limite: 100 },
   { id: 'dispositivos', dims: ['deviceCategory'], mets: SEG, ordem: 'sessions' },
   { id: 'sistemas', dims: ['operatingSystem'], mets: SEG, ordem: 'sessions', limite: 25 },
   { id: 'navegadores', dims: ['browser'], mets: SEG, ordem: 'sessions', limite: 25 },
@@ -155,7 +155,17 @@ const NOMES: Record<string, string> = {
   'Organic Video': 'Vídeo orgânico', 'Paid Video': 'Vídeo pago', SMS: 'SMS', Affiliates: 'Afiliados', 'Mobile Push Notifications': 'Push',
 }
 const pt = (v: string) => NOMES[v] ?? (VAZIOS.has(v) ? 'Não definido' : v)
-const ufDe = (regionId: unknown) => String(regionId ?? '').replace(/^BR-/, '').toUpperCase()
+// O GA4 devolve o estado em inglês ("State of Sao Paulo", "Federal District", às vezes só "Ceara"): vira sigla e nome em português.
+const ESTADOS: [string, string][] = [
+  ['AC', 'Acre'], ['AL', 'Alagoas'], ['AP', 'Amapá'], ['AM', 'Amazonas'], ['BA', 'Bahia'], ['CE', 'Ceará'], ['DF', 'Distrito Federal'],
+  ['ES', 'Espírito Santo'], ['GO', 'Goiás'], ['MA', 'Maranhão'], ['MT', 'Mato Grosso'], ['MS', 'Mato Grosso do Sul'], ['MG', 'Minas Gerais'],
+  ['PA', 'Pará'], ['PB', 'Paraíba'], ['PR', 'Paraná'], ['PE', 'Pernambuco'], ['PI', 'Piauí'], ['RJ', 'Rio de Janeiro'], ['RN', 'Rio Grande do Norte'],
+  ['RS', 'Rio Grande do Sul'], ['RO', 'Rondônia'], ['RR', 'Roraima'], ['SC', 'Santa Catarina'], ['SP', 'São Paulo'], ['SE', 'Sergipe'], ['TO', 'Tocantins'],
+]
+const chave = (t: unknown) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/^state of /, '').trim()
+const POR_NOME = new Map<string, [string, string]>([...ESTADOS.map(([uf, nome]) => [chave(nome), [uf, nome]] as [string, [string, string]]), ['federal district', ['DF', 'Distrito Federal']]])
+const ufDe = (region: unknown) => POR_NOME.get(chave(region))?.[0] ?? ''
+const nomeUf = (region: unknown) => POR_NOME.get(chave(region))?.[1] ?? String(region ?? '')
 
 function kpis(l: Linha | undefined): KpisGA {
   const n = (k: string) => Number(l?.[k] ?? 0)
@@ -189,8 +199,8 @@ export async function painelGA4(de: string, ate: string, forcar: boolean): Promi
   return {
     fonte: 'real', atualizadoEm: new Date(r.em).toISOString(), periodo: { de, ate, deAnt, ateAnt },
     atual: kpis(k.find(l => l.dateRange !== 'anterior')), anterior: kpis(k.find(l => l.dateRange === 'anterior')), diario,
-    estados: seg(o.estados ?? [], 'region').map((s, i) => ({ ...s, uf: ufDe(o.estados[i].regionId) })).filter(s => /^[A-Z]{2}$/.test(s.uf)),
-    cidades: seg(o.cidades ?? [], 'city').map((s, i) => ({ ...s, uf: ufDe(o.cidades[i].regionId) })).filter(s => !VAZIOS.has(s.nome) && s.nome !== 'Não definido'),
+    estados: seg(o.estados ?? [], 'region').map((s, i) => ({ ...s, nome: nomeUf(o.estados[i].region), uf: ufDe(o.estados[i].region) })).filter(s => /^[A-Z]{2}$/.test(s.uf)),
+    cidades: seg(o.cidades ?? [], 'city').map((s, i) => ({ ...s, uf: ufDe(o.cidades[i].region) })).filter(s => !VAZIOS.has(s.nome) && s.nome !== 'Não definido'),
     dispositivos: seg(o.dispositivos ?? [], 'deviceCategory', pt), sistemas: seg(o.sistemas ?? [], 'operatingSystem', pt),
     navegadores: seg(o.navegadores ?? [], 'browser', pt), resolucoes: seg(o.resolucoes ?? [], 'screenResolution', pt),
     canais: seg(o.canais ?? [], 'sessionDefaultChannelGroup', pt), origens: seg(o.origens ?? [], 'sessionSourceMedium', pt),

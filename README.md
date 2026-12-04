@@ -39,6 +39,6 @@ Na Vercel: cadastre as mesmas variáveis em Settings > Environment Variables. Se
 - Conexão por conta de serviço (Data API v1beta), com acesso de Leitor na propriedade. Campos no `.env`: `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY`. `npm run check` confere a chave e o acesso.
 - **Conversão**: compras (`ecommercePurchases`) ÷ sessões. Não depende de quais eventos-chave estão marcados no GA4.
 - **Rejeição** no lugar de taxa de saída: a API do GA4 não informa taxa de saída.
-- **Mapa**: contorno oficial dos estados do IBGE (API de malhas v3, qualidade mínima), convertido em SVG em `src/components/mapaBrasil.ts`. Cor em escala de raiz quadrada; conversão em escala linear.
+- **Mapa**: contorno oficial dos estados do IBGE (API de malhas v3, qualidade mínima), convertido em SVG em `src/components/mapaBrasil.ts`. Cor em escala logarítmica (São Paulo tem dezenas de vezes o volume dos outros estados); conversão em escala linear.
 - **Saúde do tracking**: compras do GA4 contra pedidos pagos da Nuvemshop no mesmo período. Abaixo de 85%: compra sem o evento `purchase`. Acima de 115%: `purchase` duplicado.
 - **Tempo real**: usuários ativos nos últimos 30 minutos, no card "No site agora" da Live (só com a live no ar).
