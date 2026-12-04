@@ -1,7 +1,5 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { usePeriodo } from '@/hooks/periodo'
 import { useApi } from '@/hooks/useApi'
 import { Aviso, Kpi, Miniatura, Secao, Vazio } from '@/components/ui'
@@ -19,20 +17,16 @@ function duracao(ms: number) {
 const razao = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null)
 
 export default function TelaLive() {
-  const { versao, setCarimbo, setDemo } = usePeriodo()
-  const simular = useSearchParams().get('simular') === '1'
+  const { versao, setCarimbo } = usePeriodo()
   const [tick, setTick] = useState(0)
-  const r = useApi<RespostaLive>(`/api/live?${simular ? 'simular=1&' : ''}t=${tick}`, versao)
+  const r = useApi<RespostaLive>(`/api/live?t=${tick}`, versao)
   const d = r.dados
   const aoVivo = d?.estado === 'ao_vivo'
   // Usuários no site agora (GA4 tempo real): só faz sentido com a live no ar.
-  const agoraGA = useApi<RespostaGA4Agora>(aoVivo ? `/api/ga4/agora?${simular ? 'simular=1&' : ''}t=${tick}` : null, versao)
+  const agoraGA = useApi<RespostaGA4Agora>(aoVivo ? `/api/ga4/agora?t=${tick}` : null, versao)
   const ga = aoVivo && agoraGA.erro?.codigo !== 'nao_configurado' ? agoraGA : null
 
-  useEffect(() => {
-    setCarimbo(d?.atualizadoEm ?? null)
-    setDemo(d?.fonte === 'demo' && !d.simulado)
-  }, [d, setCarimbo, setDemo])
+  useEffect(() => { setCarimbo(d?.atualizadoEm ?? null) }, [d, setCarimbo])
 
   // Ao vivo, consulta a cada 30 s (o servidor guarda cache curto para várias telas abertas não estourarem as APIs).
   useEffect(() => {
@@ -71,7 +65,6 @@ export default function TelaLive() {
 
   return (
     <div className="live">
-      {d.simulado && <div className="aviso y" role="status"><strong>Simulação</strong><span>Dados fictícios para ver a tela ao vivo. <Link href="/live">Voltar aos dados reais</Link>.</span></div>}
       <Status d={d} agora={agora} />
       {d.erroMeta && <div className="aviso r"><strong>Meta indisponível</strong><span>{d.erroMeta}</span></div>}
       {d.erroLoja && <div className="aviso r"><strong>Nuvemshop indisponível</strong><span>{d.erroLoja}</span></div>}
@@ -137,7 +130,7 @@ function Status({ d, agora }: { d: RespostaLive; agora: number }) {
       <span className="live-at">
         {d.estado === 'ao_vivo'
           ? `Atualiza sozinho a cada ${SEG_AO_VIVO} s. A Meta chega com alguns minutos de atraso.`
-          : !d.simulado && <Link href="/live?simular=1">Ver a tela ao vivo (simulação)</Link>}
+          : null}
       </span>
     </div>
   )

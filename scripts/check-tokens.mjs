@@ -92,6 +92,7 @@ else {
         const rel = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${gaId}:runReport`, { method: 'POST', headers: H, body: JSON.stringify({ dateRanges: [{ startDate: '7daysAgo', endDate: 'yesterday' }], metrics: [{ name: 'sessions' }, { name: 'ecommercePurchases' }] }) })
         const j = await rel.json()
         if (rel.ok) ok(`propriedade ${gaId} liberada (7 dias: ${j.rows?.[0]?.metricValues?.[0]?.value ?? 0} sessões, ${j.rows?.[0]?.metricValues?.[1]?.value ?? 0} compras)`)
+        else if (JSON.stringify(j.error ?? '').includes('SERVICE_DISABLED')) ruim(`Google Analytics Data API desativada no projeto. Ative em https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=${(j.error.message.match(/project (\d+)/) ?? [])[1] ?? ''}`)
         else ruim(rel.status === 403 ? `sem acesso à propriedade: adicione ${gaEmail} como Leitor no GA4 e ative a Google Analytics Data API` : `relatório: ${j.error?.message ?? rel.status}`)
       }
     } catch (x) { ruim(`chave inválida ou sem resposta do Google (${x.code ?? x.name})`) }

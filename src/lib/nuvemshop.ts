@@ -1,18 +1,17 @@
 import 'server-only'
-import { emDemo, env, metaPronta, nuvemPronta } from './env'
+import { env, metaPronta, nuvemPronta } from './env'
 import { comCache } from './cache'
 import { diaSP, diasEntre, hojeSP, listaDias, periodoAnterior, somarDias } from './datas'
 import { FalhaFonte } from './erros'
-import { demoPedidos, demoProdutos } from './demo'
 import { SUFIXO_GEMEO, classificarMarca, classificarOrigem, limpar, type OrigemPedido } from '@/config/regras'
 import { anunciosAtivos, exigirMeta, gastoCatalogo7d, diarioMeta, totalMeta } from './meta'
 import type { Cruzamento, DiaLoja, EstoqueProduto, LojaKpis, Origem, RespostaCruzamento, RespostaEstoque, RespostaLoja } from './types'
 
 export function exigirLoja() {
-  if (emDemo() || nuvemPronta()) return
+  if (nuvemPronta()) return
   throw new FalhaFonte('nao_configurado', 'Preencha NUVEMSHOP_ACCESS_TOKEN e NUVEMSHOP_STORE_ID no .env para conectar a loja.')
 }
-const fonte = () => (emDemo() ? 'demo' as const : 'real' as const)
+const fonte = () => 'real' as const
 
 // ---------------- HTTP ----------------
 const dormir = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -86,7 +85,7 @@ export const texto = (v: unknown): string => {
 
 async function pedidosPagos(de: string, ate: string, forcar: boolean) {
   return comCache(`nuvem:pedidos:${de}:${ate}`, async () => {
-    const brutos = emDemo() ? demoPedidos(de, ate) : await nuvemTudo('orders', {
+    const brutos = await nuvemTudo('orders', {
       payment_status: 'paid', status: 'any',
       // Dia no fuso de São Paulo, o mesmo usado nos dias da Meta.
       created_at_min: `${de}T00:00:00-03:00`, created_at_max: `${ate}T23:59:59-03:00`,
@@ -117,8 +116,7 @@ async function pedidosPagos(de: string, ate: string, forcar: boolean) {
 
 export async function catalogo(forcar: boolean) {
   return comCache('nuvem:produtos', async () => {
-    const brutos = emDemo() ? demoProdutos() as unknown as Bruto[]
-      : await nuvemTudo('products', { fields: 'id,name,handle,brand,published,images,variants' })
+    const brutos = await nuvemTudo('products', { fields: 'id,name,handle,brand,published,images,variants' })
     const lista = brutos.map((p): Produto => ({
       id: String(p.id), nome: texto(p.name), handle: texto(p.handle).toLowerCase(),
       marca: classificarMarca(p.brand as string | null, texto(p.name)), publicado: p.published !== false, gemeoDe: null,
@@ -313,7 +311,7 @@ export async function painelEstoque(forcar: boolean): Promise<RespostaEstoque> {
   let riscoStatus: RespostaEstoque['riscoStatus'] = 'ok'
   let riscoErro: string | undefined
   let utm: RespostaEstoque['utm'] = null
-  if (!emDemo() && !metaPronta()) riscoStatus = 'sem_meta'
+  if (!metaPronta()) riscoStatus = 'sem_meta'
   else {
     try {
       const [ads, dpa] = await Promise.all([

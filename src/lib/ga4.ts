@@ -47,6 +47,12 @@ async function gaPost(metodo: string, corpo: object): Promise<Record<string, unk
   const j = await res.json().catch(() => ({})) as Record<string, unknown> & { error?: { message?: string } }
   if (res.ok) return j
   const msg = j.error?.message ?? ''
+  // API desligada no projeto do Google Cloud: o erro traz o número do projeto e o link exato para ligar.
+  const desligada = JSON.stringify(j.error ?? '').includes('SERVICE_DISABLED')
+  if (desligada) {
+    const projeto = (msg.match(/project (\d+)/) ?? [])[1] ?? ''
+    throw new FalhaFonte('permissao', `A Google Analytics Data API está desativada no projeto do Google Cloud da conta de serviço. Ative em https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com${projeto ? `?project=${projeto}` : ''} e atualize em alguns minutos.`)
+  }
   if (res.status === 403 || res.status === 401) throw new FalhaFonte('permissao', `Sem acesso à propriedade ${env.gaPropriedade}. Adicione ${env.gaEmail} como Leitor no GA4 e ative a Google Analytics Data API no projeto. ${msg.slice(0, 140)}`)
   if (res.status === 429) throw new FalhaFonte('limite', 'Cota do Google Analytics atingida. Espere alguns minutos e atualize.')
   throw new FalhaFonte('api', `Google Analytics respondeu ${res.status}: ${msg.slice(0, 200) || 'erro sem detalhe'}`)
@@ -163,9 +169,8 @@ const item = (ls: Linha[], dim: string): ItemGA[] => ls.filter(l => !VAZIOS.has(
 }))
 const dataISO = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`
 
-export async function painelGA4(de: string, ate: string, forcar: boolean, simular: boolean): Promise<RespostaGA4> {
+export async function painelGA4(de: string, ate: string, forcar: boolean): Promise<RespostaGA4> {
   const { deAnt, ateAnt } = periodoAnterior(de, ate)
-  if (simular) return simularGA4(de, ate)
   exigirGA()
   const [r, loja] = await Promise.all([
     rodar(RELS, de, ate, forcar),
@@ -206,20 +211,12 @@ export async function painelGA4(de: string, ate: string, forcar: boolean, simula
     cupons: (o.cupons ?? []).filter(l => !VAZIOS.has(String(l.orderCoupon))).map(l => ({ cupom: String(l.orderCoupon), compras: Number(l.ecommercePurchases), receita: Number(l.purchaseRevenue) })),
     eventos,
     loja: ld ? { pedidos: ld.reduce((s, d) => s + d.pedidos, 0), receita: ld.reduce((s, d) => s + d.faturamento, 0), diario: ld.map(d => ({ dia: d.dia, pedidos: d.pedidos, receita: d.faturamento })) } : null,
-    erroLoja: loja.erro, falhas: r.falhas, simulado: false,
+    erroLoja: loja.erro, falhas: r.falhas,
   }
 }
 
 // ---------------- Tempo real (aba Live) ----------------
-export async function gaAgora(forcar: boolean, simular: boolean): Promise<RespostaGA4Agora> {
-  if (simular) {
-    const ativos = 40 + Math.round(Math.sin(Date.now() / 90_000) * 12 + 12)
-    return {
-      fonte: 'demo', atualizadoEm: new Date().toISOString(), ativos,
-      cidades: [['São Paulo', 0.38], ['Rio de Janeiro', 0.12], ['Osasco', 0.07], ['Belo Horizonte', 0.06], ['Campinas', 0.05]].map(([nome, p]) => ({ nome: String(nome), ativos: Math.round(ativos * Number(p)) })),
-      dispositivos: [{ nome: 'Celular', ativos: Math.round(ativos * 0.82) }, { nome: 'Computador', ativos: Math.round(ativos * 0.16) }, { nome: 'Tablet', ativos: Math.round(ativos * 0.02) }],
-    }
-  }
+export async function gaAgora(forcar: boolean): Promise<RespostaGA4Agora> {
   exigirGA()
   const r = await comCache(`ga4:agora:${env.gaPropriedade}`, async () => {
     const rt = (dims: string[]) => gaPost('runRealtimeReport', { dimensions: dims.map(name => ({ name })), metrics: [{ name: 'activeUsers' }], limit: '50' }).then(ler)
@@ -231,58 +228,4 @@ export async function gaAgora(forcar: boolean, simular: boolean): Promise<Respos
     }
   }, forcar, 30_000)
   return { fonte: 'real', atualizadoEm: new Date(r.em).toISOString(), ...r.dados }
-}
-
-// ---------------- Simulação (?simular=1): ver a tela antes de conectar o GA4 ----------------
-function simularGA4(de: string, ate: string): RespostaGA4 {
-  const { deAnt, ateAnt } = periodoAnterior(de, ate)
-  let s = 7
-  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
-  const mk = (nome: string, sessoes: number, cv: number, ticket = 230): SegGA => {
-    const compras = Math.round(sessoes * cv)
-    return { nome, sessoes, compras, receita: compras * ticket * (0.85 + rnd() * 0.3), conv: conv(compras, sessoes) }
-  }
-  const UFS: [string, number][] = [['SP', 9800], ['RJ', 2600], ['MG', 2100], ['PR', 1100], ['RS', 900], ['BA', 850], ['SC', 700], ['PE', 520], ['GO', 480], ['DF', 460], ['CE', 400], ['ES', 330], ['PA', 260], ['MT', 200], ['MS', 180], ['PB', 150], ['RN', 140], ['AM', 130], ['AL', 110], ['MA', 100], ['SE', 80], ['PI', 70], ['TO', 50], ['RO', 45], ['AP', 20], ['AC', 18], ['RR', 12]]
-  const estados = UFS.map(([uf, n]) => ({ ...mk(uf, n, 0.008 + rnd() * 0.012), uf }))
-  const cid: [string, string, number][] = [['São Paulo', 'SP', 4300], ['Rio de Janeiro', 'RJ', 1500], ['Osasco', 'SP', 620], ['Guarulhos', 'SP', 560], ['Belo Horizonte', 'MG', 540], ['Campinas', 'SP', 480], ['Santo André', 'SP', 410], ['Curitiba', 'PR', 400], ['São Bernardo do Campo', 'SP', 380], ['Mogi das Cruzes', 'SP', 300], ['Salvador', 'BA', 290], ['Porto Alegre', 'RS', 280], ['Brasília', 'DF', 270], ['Recife', 'PE', 220], ['Goiânia', 'GO', 200]]
-  const sessoes = estados.reduce((a, b) => a + b.sessoes, 0)
-  const compras = estados.reduce((a, b) => a + b.compras, 0)
-  const receita = estados.reduce((a, b) => a + b.receita, 0)
-  const dias: string[] = []
-  for (let d = new Date(`${de}T12:00:00Z`); d.toISOString().slice(0, 10) <= ate; d = new Date(d.getTime() + 86_400_000)) dias.push(d.toISOString().slice(0, 10))
-  const diario = dias.map(dia => { const f = (0.7 + rnd() * 0.6) / dias.length; return { dia, sessoes: Math.round(sessoes * f), compras: Math.round(compras * f), receita: receita * f } })
-  const PROD = ['Tênis Runner Pro Preto', 'Camiseta Básica Off-White', 'Boné Aba Curva Azul Marinho', 'Bermuda Sport Branco/Vermelho', 'Calça Jogger Preta', 'Polo Piquet Verde', 'Jaqueta Corta-Vento Preta', 'Meia Cano Alto Kit 3']
-  const itens = PROD.map((nome, i) => { const v = Math.round(3000 / (i + 1.3)); const c = Math.round(v * (0.06 + rnd() * 0.06)); const p = Math.round(c * (0.2 + rnd() * 0.25)); return { nome, vistos: v, carrinho: c, comprados: p, receita: p * (120 + rnd() * 200) } })
-  const horas = Array.from({ length: 7 * 24 }, (_, i) => {
-    const dia = Math.floor(i / 24), hora = i % 24
-    const f = Math.max(0.05, Math.sin(((hora - 6) / 24) * Math.PI * 2 - 0.6) + 1) * (dia === 0 || dia === 6 ? 0.8 : 1) * (hora === 20 || hora === 21 ? 1.6 : 1)
-    const ss = Math.round(f * 60 * (0.8 + rnd() * 0.4))
-    return { dia, hora, sessoes: ss, compras: Math.round(ss * 0.013 * (0.5 + rnd())) }
-  })
-  const k = (f: number): KpisGA => ({ sessoes: Math.round(sessoes * f), usuarios: Math.round(sessoes * 0.78 * f), novos: Math.round(sessoes * 0.55 * f), compras: Math.round(compras * f), receita: receita * f, conv: conv(compras, sessoes), engajamento: 58.4 * (f > 0.95 ? 1 : 0.96), duracao: 104 * f })
-  const lojaDia = diario.map(d => ({ dia: d.dia, pedidos: Math.round(d.compras * 1.18), receita: d.receita * 1.15 }))
-  return {
-    fonte: 'demo', atualizadoEm: new Date().toISOString(), periodo: { de, ate, deAnt, ateAnt }, atual: k(1), anterior: k(0.9), diario,
-    estados, cidades: cid.map(([nome, uf, n]) => ({ ...mk(nome, n, 0.008 + rnd() * 0.012), uf })),
-    dispositivos: [mk('Celular', Math.round(sessoes * 0.81), 0.009), mk('Computador', Math.round(sessoes * 0.17), 0.018, 280), mk('Tablet', Math.round(sessoes * 0.02), 0.01)],
-    sistemas: [mk('Android', Math.round(sessoes * 0.5), 0.008), mk('iOS', Math.round(sessoes * 0.31), 0.013), mk('Windows', Math.round(sessoes * 0.14), 0.017), mk('Macintosh', Math.round(sessoes * 0.04), 0.02)],
-    navegadores: [mk('Chrome', Math.round(sessoes * 0.55), 0.01), mk('Safari', Math.round(sessoes * 0.27), 0.013), mk('Instagram', Math.round(sessoes * 0.11), 0.006), mk('Edge', Math.round(sessoes * 0.04), 0.015)],
-    resolucoes: [mk('390x844', Math.round(sessoes * 0.18), 0.012), mk('360x800', Math.round(sessoes * 0.16), 0.008), mk('1920x1080', Math.round(sessoes * 0.07), 0.018), mk('414x896', Math.round(sessoes * 0.06), 0.011)],
-    canais: [mk('Social pago', Math.round(sessoes * 0.46), 0.009), mk('Direto', Math.round(sessoes * 0.2), 0.016), mk('Social orgânico', Math.round(sessoes * 0.15), 0.007), mk('Busca orgânica', Math.round(sessoes * 0.12), 0.02), mk('Referência', Math.round(sessoes * 0.04), 0.01), mk('Não atribuído', Math.round(sessoes * 0.03), 0.004)],
-    origens: [mk('ig / paid', Math.round(sessoes * 0.3), 0.009), mk('fb / paid', Math.round(sessoes * 0.16), 0.008), mk('(direct) / (none)', Math.round(sessoes * 0.2), 0.016), mk('google / organic', Math.round(sessoes * 0.12), 0.02), mk('l.instagram.com / referral', Math.round(sessoes * 0.1), 0.007)],
-    campanhas: [mk('vendas_ecommerce_outubro', Math.round(sessoes * 0.28), 0.01), mk('vendas_catalogo_outubro_ecom', Math.round(sessoes * 0.15), 0.008), mk('Gshop | Live | Black', Math.round(sessoes * 0.03), 0.012), mk('Não definido', Math.round(sessoes * 0.5), 0.012)],
-    conteudos: [mk('video_tenis_runner', Math.round(sessoes * 0.12), 0.011), mk('carrossel_bones', Math.round(sessoes * 0.09), 0.009), mk('estatico_black', Math.round(sessoes * 0.06), 0.008)],
-    entradas: [['/', 0.34], ['/produtos/tenis-runner-pro-preto', 0.11], ['/bones', 0.08], ['/black-friday', 0.07], ['/produtos/camiseta-basica-off-white', 0.05], ['/search?q=jordan', 0.02]].map(([c, f]) => ({ caminho: String(c), sessoes: Math.round(sessoes * Number(f)), engajamento: 45 + rnd() * 30, rejeicao: 25 + rnd() * 30, duracao: 40 + rnd() * 120, compras: Math.round(compras * Number(f)) })),
-    paginas: [['/', 0.3], ['/produtos/tenis-runner-pro-preto', 0.12], ['/checkout/v3/next', 0.06], ['/bones', 0.08], ['/carrinho', 0.05]].map(([c, f]) => ({ caminho: String(c), views: Math.round(sessoes * 2.6 * Number(f)), usuarios: Math.round(sessoes * 0.7 * Number(f)), tempo: 20 + rnd() * 90 })),
-    itens, marcas: ['Nike', 'Jordan', 'Lacoste', 'Tommy', 'Adidas'].map((nome, i) => ({ nome, vistos: Math.round(5000 / (i + 1)), carrinho: Math.round(400 / (i + 1)), comprados: Math.round(90 / (i + 1)), receita: 21000 / (i + 1) })),
-    categorias: ['Tênis', 'Camisetas', 'Bonés', 'Bermudas', 'Calças'].map((nome, i) => ({ nome, vistos: Math.round(4500 / (i + 1)), carrinho: Math.round(380 / (i + 1)), comprados: Math.round(80 / (i + 1)), receita: 19000 / (i + 1) })),
-    horas, novos: [mk('Novos', Math.round(sessoes * 0.62), 0.007), mk('Recorrentes', Math.round(sessoes * 0.38), 0.019)],
-    idades: [mk('18-24', Math.round(sessoes * 0.24), 0.007), mk('25-34', Math.round(sessoes * 0.38), 0.012), mk('35-44', Math.round(sessoes * 0.21), 0.014), mk('45-54', Math.round(sessoes * 0.1), 0.012), mk('55-64', Math.round(sessoes * 0.05), 0.009), mk('65+', Math.round(sessoes * 0.02), 0.006)],
-    generos: [mk('Masculino', Math.round(sessoes * 0.71), 0.012), mk('Feminino', Math.round(sessoes * 0.27), 0.01), mk('Não informado', Math.round(sessoes * 0.02), 0.005)],
-    buscas: [['jordan', 320], ['nike', 280], ['bone', 210], ['lacoste', 150], ['meia', 90], ['tommy', 80], ['air max', 60]].map(([termo, b]) => ({ termo: String(termo), buscas: Number(b) })),
-    cupons: [{ cupom: 'BLACK10', compras: 42, receita: 9800 }, { cupom: 'FRETEGRATIS', compras: 18, receita: 4100 }, { cupom: 'LIVE10', compras: 9, receita: 2200 }],
-    eventos: EVENTOS_ECOM.map((evento, i) => { const v = Math.round(sessoes * [3.1, 1.6, 0.14, 0.05, 0.035, 0.03, 0.011][i]); return { evento, atual: evento === 'add_payment_info' ? 0 : v, anterior: Math.round(v * 0.92) } }),
-    loja: { pedidos: lojaDia.reduce((a, b) => a + b.pedidos, 0), receita: lojaDia.reduce((a, b) => a + b.receita, 0), diario: lojaDia },
-    erroLoja: null, falhas: {}, simulado: true,
-  }
 }

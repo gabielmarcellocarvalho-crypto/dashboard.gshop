@@ -8,7 +8,6 @@ interface Ctx {
   definir: (de: string, ate: string) => void
   versao: number; atualizar: () => void
   carimbo: string | null; setCarimbo: (s: string | null) => void
-  demo: boolean; setDemo: (b: boolean) => void
 }
 const Contexto = createContext<Ctx | null>(null)
 
@@ -18,7 +17,6 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
   const path = usePathname()
   const [versao, setVersao] = useState(0)
   const [carimbo, setCarimbo] = useState<string | null>(null)
-  const [demo, setDemo] = useState(false)
   const a = sp.get('de')
   const b = sp.get('ate')
   const { de, ate } = useMemo(() => {
@@ -28,7 +26,7 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
   // O período fica na URL: dá para compartilhar o link e ele vale nas duas telas.
   const definir = useCallback((d: string, t: string) => router.replace(`${path}?de=${d}&ate=${t}`, { scroll: false }), [router, path])
   const atualizar = useCallback(() => setVersao(v => v + 1), [])
-  const valor = useMemo(() => ({ de, ate, ...periodoAnterior(de, ate), definir, versao, atualizar, carimbo, setCarimbo, demo, setDemo }), [de, ate, definir, versao, atualizar, carimbo, demo])
+  const valor = useMemo(() => ({ de, ate, ...periodoAnterior(de, ate), definir, versao, atualizar, carimbo, setCarimbo }), [de, ate, definir, versao, atualizar, carimbo])
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }
 export const usePeriodo = () => {

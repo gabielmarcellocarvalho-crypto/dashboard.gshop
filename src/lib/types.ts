@@ -1,6 +1,6 @@
 export type Publico = 'Remarketing' | 'Lookalike' | 'Frio' | 'Não classificado'
 export type Origem = 'Meta pago' | 'Orgânico/direto' | 'Instagram orgânico' | 'Outros'
-export type Fonte = 'real' | 'demo'
+export type Fonte = 'real'
 
 export interface Envelope { fonte: Fonte; atualizadoEm: string }
 export interface ErroApi { erro: string; codigo: 'nao_configurado' | 'token' | 'permissao' | 'limite' | 'api' }
@@ -96,7 +96,7 @@ export interface RespostaLive extends Envelope {
   campanhas: { id: string; nome: string; ligada: boolean }[]
   meta: LiveMeta | null; erroMeta: string | null
   loja: LiveLoja | null; erroLoja: string | null
-  simulado: boolean; criticoPadrao: number
+  criticoPadrao: number
 }
 
 // ---------------- GA4 ----------------
@@ -126,6 +126,5 @@ export interface RespostaGA4 extends Envelope {
   loja: { pedidos: number; receita: number; diario: { dia: string; pedidos: number; receita: number }[] } | null
   erroLoja: string | null
   falhas: Record<string, string> // relatório que a API recusou -> motivo
-  simulado: boolean
 }
 export interface RespostaGA4Agora extends Envelope { ativos: number; cidades: { nome: string; ativos: number }[]; dispositivos: { nome: string; ativos: number }[] }

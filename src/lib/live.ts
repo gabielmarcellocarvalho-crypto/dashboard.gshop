@@ -1,5 +1,5 @@
 import 'server-only'
-import { emDemo, env, metaPronta, nuvemPronta } from './env'
+import { env, metaPronta, nuvemPronta } from './env'
 import { comCache } from './cache'
 import { hojeSP, somarDias } from './datas'
 import { FalhaFonte } from './erros'
@@ -253,7 +253,7 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
   for (const c of carts.dados) somar(c, 'carrinho')
   const top = [...prods.values()].sort((a, b) => (b.vendidos + b.aguardando + b.carrinho) - (a.vendidos + a.aguardando + a.carrinho) || b.vendidos - a.vendidos).slice(0, 8)
   const produtos = await Promise.all(top.map(async ({ canon, ...p }): Promise<LiveProduto> => {
-    if (!canon || emDemo()) return { ...p, estoque: null, acabando: [] }
+    if (!canon) return { ...p, estoque: null, acabando: [] }
     try { return { ...p, ...(await estoqueAgora(canon)) } } catch (e) {
       console.warn('[live] estoque indisponível:', e instanceof FalhaFonte ? e.message : e)
       return { ...p, estoque: null, acabando: [] }
@@ -273,8 +273,7 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
 }
 
 // ---------------- Tela Live ----------------
-export async function painelLive(forcar: boolean, simular: boolean): Promise<RespostaLive> {
-  if (simular || emDemo()) return simularLive(simular)
+export async function painelLive(forcar: boolean): Promise<RespostaLive> {
   const lojaOk = nuvemPronta()
   if (!metaPronta() && !lojaOk) throw new FalhaFonte('nao_configurado', 'Preencha os tokens da Meta e da Nuvemshop no .env para acompanhar a live.')
 
@@ -310,72 +309,6 @@ export async function painelLive(forcar: boolean, simular: boolean): Promise<Res
     fonte: 'real', atualizadoEm: new Date(tempos.length ? Math.min(...tempos) : Date.now()).toISOString(),
     estado: m ? m.janela.estado : 'ao_vivo', inicio: inicio === null ? null : new Date(inicio).toISOString(), fim: fim === null ? null : new Date(fim).toISOString(),
     janelaSemMeta, campanhas: (m?.camps ?? []).map(c => ({ id: c.id, nome: c.nome, ligada: c.ligada })),
-    meta: m?.meta ?? null, erroMeta, loja, erroLoja, simulado: false, criticoPadrao: env.estoqueCritico,
-  }
-}
-
-// ---------------- Simulação (?simular=1): ver a tela ao vivo sem live no ar ----------------
-const SIM_PRODUTOS = [
-  ['Tênis Runner Pro Preto', [38, 39, 40, 41, 42], 289.9], ['Camiseta Básica Off-White', ['P', 'M', 'G', 'GG'], 99.9],
-  ['Boné Aba Curva Azul Marinho', ['Único'], 149.9], ['Bermuda Sport Branco/Vermelho', ['P', 'M', 'G'], 199.9],
-  ['Calça Jogger Preta', [38, 40, 42, 44], 229.9], ['Polo Piquet Verde', ['P', 'M', 'G'], 259.9],
-] as const
-const SIM_NOMES = ['Ana Souza', 'Bruno Lima', 'Carla Mendes', 'Diego Rocha', 'Eduarda Alves', 'Felipe Costa', 'Gabriela Nunes', 'Henrique Dias', 'Isabela Freitas', 'João Pereira']
-const SIM_LOCAIS = ['São Paulo/SP', 'Osasco/SP', 'Campinas/SP', 'Rio de Janeiro/RJ', 'Belo Horizonte/MG', 'Curitiba/PR', 'Salvador/BA', 'Mogi das Cruzes/SP']
-
-function simularLive(pedida: boolean): RespostaLive {
-  const agora = Date.now()
-  // A "live" simulada começa 40 min antes da hora cheia: a cada consulta entram os eventos que já "aconteceram".
-  const inicio = agora - (agora % H) - 40 * MIN
-  let semente = Math.floor(inicio / H)
-  const rnd = () => { semente = (semente * 9301 + 49297) % 233280; return semente / 233280 }
-  const eventos: LiveEvento[] = []
-  const prods = new Map<string, LiveProduto>()
-  const cupons = new Map<string, LiveCupom>()
-  let carrinhos = 0, pedidos = 0, vendas = 0, faturamento = 0
-  for (let t = inicio + 2 * MIN, k = 0; t < agora; t += (1 + rnd() * 3) * MIN, k++) {
-    const [nome, tamanhos, preco] = SIM_PRODUTOS[Math.floor(rnd() * rnd() * SIM_PRODUTOS.length)]
-    const tam = tamanhos[Math.floor(rnd() * tamanhos.length)]
-    const qtd = rnd() < 0.85 ? 1 : 2
-    const base = { valor: preco * qtd, cliente: nomeCurto(SIM_NOMES[Math.floor(rnd() * SIM_NOMES.length)]), local: SIM_LOCAIS[Math.floor(rnd() * SIM_LOCAIS.length)], produto: `${nome} (${tam})`, mais: qtd > 1 ? 1 : 0 }
-    const p = prods.get(nome) ?? { id: nome, nome, imagem: null, vendidos: 0, aguardando: 0, carrinho: 0, receita: 0, estoque: 6 + Math.floor(rnd() * 30), acabando: [] }
-    const destino = rnd()
-    const [rCupom, rCodigo] = [rnd(), rnd()] // sorteados sempre: a sequência não muda quando um pagamento "acontece"
-    carrinhos++
-    if (destino < 0.45) { eventos.push({ id: `c${k}`, tipo: 'carrinho', em: new Date(t).toISOString(), ...base }); p.carrinho += qtd }
-    else {
-      pedidos++
-      eventos.push({ id: `p${k}`, tipo: 'pedido', em: new Date(t).toISOString(), ...base })
-      const pagoEm = t + (destino < 0.8 ? 1 : 6) * MIN
-      if (destino < 0.9 && pagoEm < agora) {
-        vendas++; faturamento += base.valor; p.vendidos += qtd; p.receita += base.valor; p.estoque = Math.max(0, (p.estoque ?? 0) - qtd)
-        eventos.push({ id: `v${k}`, tipo: 'pago', em: new Date(pagoEm).toISOString(), ...base })
-        if (rCupom < 0.4) {
-          const codigo = rCodigo < 0.7 ? 'LIVE10' : 'FRETEGRATIS'
-          const c = cupons.get(codigo) ?? { codigo, usos: 0, pagos: 0, faturamento: 0, desconto: 0 }
-          c.usos++; c.pagos++; c.faturamento += base.valor; c.desconto += codigo === 'LIVE10' ? base.valor * 0.1 : 0
-          cupons.set(codigo, c)
-        }
-      } else p.aguardando += qtd
-    }
-    if ((p.estoque ?? 99) <= 5) p.acabando = [{ nome: String(tam), estoque: Math.min(p.estoque ?? 0, 2) }]
-    prods.set(nome, p)
-  }
-  eventos.sort((a, b) => b.em.localeCompare(a.em))
-  const min = (agora - inicio) / MIN
-  return {
-    fonte: 'demo', atualizadoEm: new Date(agora).toISOString(), estado: 'ao_vivo', inicio: new Date(inicio).toISOString(), fim: null, janelaSemMeta: false,
-    campanhas: [{ id: 'sim', nome: 'Live | Simulação', ligada: true }],
-    meta: {
-      impressoes: Math.round(min * 96), alcance: Math.round(min * 71), cliques: Math.round(min * 2.6), engajamento: Math.round(min * 15),
-      visitasPerfil: Math.round(min * 4.2), visitasSite: Math.round(min * 1.1), investimento: min * 1.9, videoViews: Math.round(min * 12),
-    },
-    erroMeta: null,
-    loja: {
-      carrinhos, pedidos, vendas, faturamento, ticket: vendas ? faturamento / vendas : null, eventos: eventos.slice(0, 60), carrinhosOk: true,
-      cupons: [...cupons.values()].sort((a, b) => b.usos - a.usos),
-      produtos: [...prods.values()].sort((a, b) => (b.vendidos + b.aguardando + b.carrinho) - (a.vendidos + a.aguardando + a.carrinho)).slice(0, 8),
-    },
-    erroLoja: null, simulado: pedida, criticoPadrao: env.estoqueCritico,
+    meta: m?.meta ?? null, erroMeta, loja, erroLoja, criticoPadrao: env.estoqueCritico,
   }
 }

@@ -55,7 +55,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </button>
           <span className="tb-ts">{p.carimbo ? `Dados das ${hora(p.carimbo)}` : ''}</span>
         </header>
-        {p.demo && <div className="faixa-demo" role="status"><strong>Dados fictícios.</strong> Nenhum token preenchido no .env: estes números são só para ver o layout.</div>}
         <main className="content">{children}</main>
       </div>
     </div>

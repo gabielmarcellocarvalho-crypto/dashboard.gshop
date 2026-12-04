@@ -6,5 +6,5 @@ export const maxDuration = 60
 
 export const GET = (req: NextRequest) => responder(() => {
   const { de, ate, forcar } = lerPeriodo(req)
-  return painelGA4(de, ate, forcar, req.nextUrl.searchParams.get('simular') === '1')
+  return painelGA4(de, ate, forcar)
 })

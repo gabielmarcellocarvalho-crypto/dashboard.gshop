@@ -35,5 +35,3 @@ export const env = {
 export const metaPronta = () => Boolean(env.metaToken && env.metaContas.length)
 export const gaPronto = () => Boolean(env.gaPropriedade && env.gaEmail && env.gaChave.includes('PRIVATE KEY'))
 export const nuvemPronta = () => Boolean(env.nuvemToken && env.nuvemLoja)
-// Dado fictício nunca se mistura com real: basta um token preenchido para desligar a demo.
-export const emDemo = () => txt(process.env.DEMO_MODE) === 'true' && !env.metaToken && !env.nuvemToken

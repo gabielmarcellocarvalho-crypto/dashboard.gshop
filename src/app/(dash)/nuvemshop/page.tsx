@@ -13,7 +13,7 @@ const EIXO_FAT = { esq: { titulo: 'Faturamento', fmt: eixoBrl }, dir: { titulo: 
 const EIXO_TM = { esq: { titulo: 'Ticket médio', fmt: eixoBrl } }
 
 export default function TelaNuvemshop() {
-  const { de, ate, versao, setCarimbo, setDemo } = usePeriodo()
+  const { de, ate, versao, setCarimbo } = usePeriodo()
   const [marca, setMarca] = useState('')
   const per = `de=${de}&ate=${ate}`
   const loja = useApi<RespostaLoja>(`/api/nuvemshop?${per}${marca ? `&marca=${encodeURIComponent(marca)}` : ''}`, versao)
@@ -23,8 +23,7 @@ export default function TelaNuvemshop() {
   const d = loja.dados
   useEffect(() => {
     setCarimbo(d?.atualizadoEm ?? null)
-    setDemo(d?.fonte === 'demo')
-  }, [d, setCarimbo, setDemo])
+  }, [d, setCarimbo])
 
   const dias = useMemo(() => d?.diario.map(x => x.dia) ?? [], [d])
   const diasAnt = useMemo(() => d?.diarioAnt.map(x => x.dia) ?? [], [d])

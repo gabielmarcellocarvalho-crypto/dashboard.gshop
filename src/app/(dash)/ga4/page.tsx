@@ -1,7 +1,5 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { usePeriodo } from '@/hooks/periodo'
 import { useApi } from '@/hooks/useApi'
 import { COR, PainelGrafico, type Serie } from '@/components/Grafico'
@@ -24,22 +22,13 @@ function tempo(s: number | null | undefined) {
 }
 
 export default function TelaGA4() {
-  const { de, ate, versao, setCarimbo, setDemo } = usePeriodo()
-  const simular = useSearchParams().get('simular') === '1'
+  const { de, ate, versao, setCarimbo } = usePeriodo()
   const [aba, setAba] = useState<Aba>('geo')
-  const r = useApi<RespostaGA4>(`/api/ga4?de=${de}&ate=${ate}${simular ? '&simular=1' : ''}`, versao)
+  const r = useApi<RespostaGA4>(`/api/ga4?de=${de}&ate=${ate}`, versao)
   const d = r.dados
-  useEffect(() => {
-    setCarimbo(d?.atualizadoEm ?? null)
-    setDemo(false)
-  }, [d, setCarimbo, setDemo])
+  useEffect(() => { setCarimbo(d?.atualizadoEm ?? null) }, [d, setCarimbo])
 
-  if (r.erro) return (
-    <>
-      <Aviso erro={r.erro} fonte="Google Analytics" />
-      {r.erro.codigo === 'nao_configurado' && <p className="nota">Quer ver como a tela fica antes de conectar? <Link href="/ga4?simular=1">Abrir com dados fictícios</Link>.</p>}
-    </>
-  )
+  if (r.erro) return <Aviso erro={r.erro} fonte="Google Analytics" />
   const a = d?.atual
   const b = d?.anterior
   const c = !d
@@ -48,7 +37,6 @@ export default function TelaGA4() {
 
   return (
     <div className={r.carregando && d ? 'velado' : ''}>
-      {d?.simulado && <div className="aviso y" role="status"><strong>Simulação</strong><span>Dados fictícios para ver o layout. <Link href="/ga4">Voltar aos dados reais</Link>.</span></div>}
       <div className="kpi-grid seis">
         <Kpi rotulo="Sessões" fonte="GA4" tendencia={tend(x => x.sessoes)} valor={int(a?.sessoes)} atual={a?.sessoes} anterior={b?.sessoes} fmt={int} carregando={c} />
         <Kpi rotulo="Usuários" fonte="GA4" valor={int(a?.usuarios)} atual={a?.usuarios} anterior={b?.usuarios} fmt={int} carregando={c} extra={a && `${perc(pct(a.novos, a.usuarios))} novos`} />

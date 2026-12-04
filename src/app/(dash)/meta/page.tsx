@@ -13,7 +13,7 @@ type Visao = 'paga' | 'geral' | 'comparar'
 const EIXOS = { esq: { titulo: 'Investimento', fmt: eixoBrl }, dir: { titulo: 'Faturamento', fmt: eixoBrl } }
 
 export default function TelaMeta() {
-  const { de, ate, versao, setCarimbo, setDemo } = usePeriodo()
+  const { de, ate, versao, setCarimbo } = usePeriodo()
   const [conta, setConta] = useState('')
   const [campanha, setCampanha] = useState('')
   const [versaoHoje, setVersaoHoje] = useState(0)
@@ -28,8 +28,7 @@ export default function TelaMeta() {
   const d = meta.dados
   useEffect(() => {
     setCarimbo(d?.atualizadoEm ?? null)
-    setDemo(d?.fonte === 'demo')
-  }, [d, setCarimbo, setDemo])
+  }, [d, setCarimbo])
 
   if (meta.erro) return <Aviso erro={meta.erro} fonte="Meta Ads" />
   const a = d?.atual

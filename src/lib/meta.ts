@@ -1,9 +1,8 @@
 import 'server-only'
-import { emDemo, env, metaPronta } from './env'
+import { env, metaPronta } from './env'
 import { comCache } from './cache'
 import { FUSO, hojeSP, listaDias, periodoAnterior, somarDias } from './datas'
 import { FalhaFonte } from './erros'
-import { ADS, demoAnunciosAtivos, demoCampanhasAtivas, demoConjuntosAtivos, demoInsights } from './demo'
 import { VERBA_IDEAL, classificarOrigem, classificarPublico } from '@/config/regras'
 import type { CampanhaHoje, CampanhaLinha, Criativo, DiaMeta, MetaBase, MetaKpis, Publico, RespostaCriativos, RespostaHoje, RespostaMeta } from './types'
 
@@ -11,10 +10,10 @@ type Linha = Record<string, unknown>
 export interface FiltroMeta { conta?: string; campanha?: string }
 
 export function exigirMeta() {
-  if (emDemo() || metaPronta()) return
+  if (metaPronta()) return
   throw new FalhaFonte('nao_configurado', 'Preencha META_ACCESS_TOKEN e META_AD_ACCOUNT_IDS no .env para conectar a Meta.')
 }
-const fonte = () => (emDemo() ? 'demo' as const : 'real' as const)
+const fonte = () => 'real' as const
 const carimbo = (tempos: number[]) => new Date(tempos.length ? Math.min(...tempos) : Date.now()).toISOString()
 
 // ---------------- HTTP ----------------
@@ -97,7 +96,6 @@ async function insights(p: PedidoInsights, forcar: boolean) {
     account: '', campaign: 'campaign_id,campaign_name,', adset: 'campaign_id,campaign_name,adset_id,adset_name,', ad: 'campaign_id,campaign_name,ad_id,ad_name,',
   }[p.level]
   return comCache(`meta:ins:${JSON.stringify(p)}`, async () => {
-    if (emDemo()) return demoInsights(p) as Linha[]
     const params: Record<string, string> = {
       level: p.level, fields: nomes + (p.campos ?? CAMPOS_BASE), limit: p.level === 'ad' ? '200' : '500',
       use_unified_attribution_setting: 'true', // mesma janela de atribuição do Gerenciador
@@ -147,14 +145,12 @@ const derivar = (b: MetaBase): MetaKpis => ({
 })
 
 const contasDe = (f?: FiltroMeta) => {
-  const todas = emDemo() ? ['act_demo'] : env.metaContas
+  const todas = env.metaContas
   return f?.conta && todas.includes(f.conta) ? [f.conta] : todas
 }
 
 async function infoConta(conta: string) {
-  const r = await comCache(`meta:conta:${conta}`, async () => (emDemo()
-    ? { name: 'G Shop (demo)', timezone_name: FUSO } as Linha
-    : metaGet(conta, { fields: 'name,timezone_name,currency' })), false, 6 * 3600_000)
+  const r = await comCache(`meta:conta:${conta}`, async () => metaGet(conta, { fields: 'name,timezone_name,currency' }), false, 6 * 3600_000)
   return r.dados
 }
 
@@ -271,14 +267,12 @@ export async function campanhasHoje(f: FiltroMeta, forcar: boolean): Promise<Res
   const tempos: number[] = []
   const linhas = (await Promise.all(contasDe(f).map(async conta => {
     const [camps, ins] = await Promise.all([
-      comCache(`meta:ativas:${conta}`, async () => (emDemo() ? demoCampanhasAtivas() as Linha[]
-        : metaTudo(`${conta}/campaigns`, { fields: 'id,name,daily_budget,lifetime_budget', effective_status: ATIVA, limit: '200' })), forcar),
+      comCache(`meta:ativas:${conta}`, async () => (metaTudo(`${conta}/campaigns`, { fields: 'id,name,daily_budget,lifetime_budget', effective_status: ATIVA, limit: '200' })), forcar),
       insights({ conta, level: 'campaign', de: hoje, ate: hoje, hoje: true }, forcar),
     ])
     // Só busca conjuntos se alguma campanha não tiver orçamento próprio: é a chamada que mais esbarra no limite da Meta.
     const semOrcamento = camps.dados.some(c => !n(c.daily_budget) && !n(c.lifetime_budget))
-    const conjs = semOrcamento ? await comCache(`meta:conjativos:${conta}`, async () => (emDemo() ? demoConjuntosAtivos() as Linha[]
-      : metaTudo(`${conta}/adsets`, { fields: 'campaign_id,daily_budget,lifetime_budget', effective_status: ATIVA, limit: '200' })), forcar).catch(e => {
+    const conjs = semOrcamento ? await comCache(`meta:conjativos:${conta}`, async () => (metaTudo(`${conta}/adsets`, { fields: 'campaign_id,daily_budget,lifetime_budget', effective_status: ATIVA, limit: '200' })), forcar).catch(e => {
         if (e instanceof FalhaFonte && e.codigo === 'limite') return null // sem orçamento é melhor que sem a tabela
         throw e
       }) : null
@@ -326,7 +320,7 @@ export async function topCriativos(de: string, ate: string, f: FiltroMeta, forca
 
   const ids = linhas.map(l => String(l.ad_id))
   const det = new Map<string, Linha>()
-  if (!emDemo() && ids.length) {
+  if (ids.length) {
     try {
       const r = await comCache(`meta:criativos:${ids.join(',')}`, () => metaLote(ids.map(id =>
         `${id}/adcreatives?thumbnail_width=320&thumbnail_height=400&fields=thumbnail_url,image_url,video_id,instagram_permalink_url`)), forcar)
@@ -343,7 +337,7 @@ export async function topCriativos(de: string, ate: string, f: FiltroMeta, forca
     const d = det.get(id)
     const v3 = acao(l.actions, 'video_view')
     const thru = somaAcoes(l.video_thruplay_watched_actions)
-    const video = emDemo() ? Boolean(ADS.find(a => a.id === id)?.video) : Boolean(d?.video_id) || v3 > 0
+    const video = Boolean(d?.video_id) || v3 > 0
     return {
       id, nome: String(l.ad_name ?? id), campanha: String(l.campaign_name ?? ''), video,
       thumb: (d?.thumbnail_url ?? d?.image_url ?? null) as string | null, link: (d?.instagram_permalink_url ?? null) as string | null,
@@ -389,8 +383,7 @@ export async function anunciosAtivos(forcar: boolean): Promise<AnuncioAtivo[]> {
   const hoje = hojeSP()
   return (await Promise.all(contasDe().map(async conta => {
     const [ads, gasto] = await Promise.all([
-      comCache(`meta:anuncios:${conta}`, async () => (emDemo() ? demoAnunciosAtivos() as Linha[]
-        : metaTudo(`${conta}/ads`, {
+      comCache(`meta:anuncios:${conta}`, async () => (metaTudo(`${conta}/ads`, {
           fields: 'id,name,campaign{name},creative{url_tags,object_story_spec,asset_feed_spec,link_url,template_url_spec,product_set_id}',
           effective_status: JSON.stringify(['ACTIVE']), limit: '100',
         })), forcar),
@@ -406,7 +399,6 @@ export async function anunciosAtivos(forcar: boolean): Promise<AnuncioAtivo[]> {
 
 // Anúncio de catálogo não tem link fixo: a Meta informa o gasto por product_id ("id, nome").
 export async function gastoCatalogo7d(forcar: boolean): Promise<{ id: string; nome: string; gasto: number }[]> {
-  if (emDemo()) return []
   const hoje = hojeSP()
   const r = await Promise.all(contasDe().map(conta => insights({ conta, level: 'account', de: somarDias(hoje, -6), ate: hoje, campos: 'spend', breakdowns: 'product_id' }, forcar)))
   return r.flatMap(x => x.dados).map(l => {
