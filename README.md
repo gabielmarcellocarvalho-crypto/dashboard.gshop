@@ -20,8 +20,9 @@ Na Vercel: cadastre as mesmas variáveis em Settings > Environment Variables. Se
 ## Definições
 - **Período anterior**: mesma quantidade de dias, imediatamente antes. Padrão: últimos 30 dias até ontem.
 - **Pedido**: `payment_status=paid`, sem cancelados, pela data de criação em America/Sao_Paulo.
-- **Vendas orgânicas**: faturamento menos Meta pago e menos outra mídia paga (ex.: Google Ads).
-- **fbclid sem UTM**: conta como Instagram orgânico e aparece como aviso, porque pode ser anúncio sem UTM.
+- **Vendas pagas (Meta)**: o valor que a Meta atribui aos anúncios, na janela do Gerenciador (7 dias), limitado ao faturamento. A UTM não decide: quem clica no anúncio e volta depois direto chega sem UTM, mas a venda é do anúncio.
+- **Vendas orgânicas**: faturamento menos vendas pagas (Meta) e menos outra mídia paga pela UTM (ex.: Google Ads).
+- **Filtro de marca**: o pixel não separa por marca, então com marca selecionada a divisão volta a ser pela UTM, e a tela avisa.
 - **Marca e produto**: o total do pedido (com desconto e frete) é rateado entre os itens, para fechar com o faturamento.
 - **Cobertura**: estoque ÷ média diária de vendas dos últimos 30 dias. Produto `-lp` (gêmeo da LP) não conta estoque; a venda soma no original.
 - **Hold rate**: ThruPlays ÷ reproduções de 3s.

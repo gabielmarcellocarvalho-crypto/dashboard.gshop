@@ -46,8 +46,18 @@ export default function TelaNuvemshop() {
   const a = d?.atual
   const b = d?.anterior
   const c = !d
-  const utmFalha = !marca && d?.rastreio.disponivel && cruz.dados && cruz.dados.atual.valorMeta > 0 && d.atual.pago < cruz.dados.atual.valorMeta * 0.5
-  const semOrigem = d ? !d.rastreio.disponivel : false
+  // Pago × orgânico: na loja inteira vale a atribuição da Meta (janela do Gerenciador, 7 dias).
+  // A UTM perde a venda de quem clicou no anúncio e voltou depois direto; só decide com filtro de marca, que o pixel não separa.
+  const px = !marca && cruz.dados ? cruz.dados : null
+  const metaDia = new Map(px?.diarioMeta.map(x => [x.dia, x]) ?? [])
+  const ka = a && (px ? dividir(a.faturamento, px.atual.valorMeta, a.outraPaga) : { pago: a.pago, outra: a.outraPaga, organico: a.organico })
+  const kb = b && (px ? dividir(b.faturamento, px.anterior.valorMeta, b.outraPaga) : { pago: b.pago, outra: b.outraPaga, organico: b.organico })
+  const dia = (x: DiaLoja) => (px ? dividir(x.faturamento, metaDia.get(x.dia)?.valor ?? 0, x.faturamento - x.organico - x.pago) : x)
+  const comprasMeta = px?.diarioMeta.reduce((s, x) => s + x.compras, 0) ?? 0
+  const excedeu = px && a ? px.atual.valorMeta > a.faturamento : false
+  const semOrigem = !px && d ? !d.rastreio.disponivel : false
+  const cOrigem = c || (!marca && cruz.carregando && !cruz.dados)
+  const regua = px ? 'atribuição Meta, 7 dias' : marca ? 'pela UTM: o pixel não separa marca' : 'pela UTM'
 
   return (
     <div className={loja.carregando && d ? 'velado' : ''}>
@@ -64,16 +74,13 @@ export default function TelaNuvemshop() {
         <Kpi rotulo="Pedidos" tendencia={tend(x => x.pedidos)} valor={int(a?.pedidos)} atual={a?.pedidos} anterior={b?.pedidos} fmt={int} carregando={c} />
         <Kpi rotulo="Ticket médio" tendencia={tend(x => x.ticket)} valor={brl(a?.ticket)} atual={a?.ticket} anterior={b?.ticket} fmt={brl} carregando={c} />
         <Kpi rotulo="Itens por pedido" tendencia={tend(x => (x.pedidos ? x.itens / x.pedidos : null))} valor={dec(a?.itensPorPedido)} atual={a?.itensPorPedido} anterior={b?.itensPorPedido} fmt={dec} carregando={c} />
-        <Kpi rotulo="Vendas orgânicas" tendencia={semOrigem ? undefined : tend(x => x.organico)} valor={semOrigem ? '—' : brl(a?.organico)} atual={semOrigem ? null : a?.organico} anterior={b?.organico} carregando={c}
-          extra={!semOrigem && a && <span>{perc(a.organicoPct)} do faturamento</span>} />
-        <Kpi rotulo="Vendas pagas (Meta)" tendencia={semOrigem ? undefined : tend(x => x.pago)} valor={semOrigem ? '—' : brl(a?.pago)} atual={semOrigem ? null : a?.pago} anterior={b?.pago} carregando={c}
-          extra={!semOrigem && a && <span>{perc(a.pagoPct)} do faturamento{a.outraPaga > 0 ? ` · outra mídia paga ${brl0(a.outraPaga)}` : ''}</span>} />
+        <Kpi rotulo="Vendas orgânicas" tendencia={semOrigem ? undefined : tend(x => dia(x).organico)} valor={semOrigem ? '—' : brl(ka?.organico)} atual={semOrigem ? null : ka?.organico} anterior={kb?.organico} carregando={cOrigem}
+          extra={!semOrigem && a && ka && <span>{perc(pc(ka.organico, a.faturamento))} do faturamento</span>} />
+        <Kpi rotulo="Vendas pagas (Meta)" tendencia={semOrigem ? undefined : tend(x => dia(x).pago)} valor={semOrigem ? '—' : brl(ka?.pago)} atual={semOrigem ? null : ka?.pago} anterior={kb?.pago} carregando={cOrigem}
+          extra={!semOrigem && a && ka && <span>{perc(pc(ka.pago, a.faturamento))} do faturamento · {regua}{ka.outra > 0 ? ` · outra mídia paga ${brl0(ka.outra)}` : ''}</span>} />
       </div>
-      {semOrigem && <div className="aviso r"><strong>Origem indisponível</strong><span>Nenhum pedido do período trouxe landing_url, então não dá para separar orgânico de pago. Confira NUVEMSHOP_API_VERSION no .env e rode npm run check.</span></div>}
-
-      {utmFalha && cruz.dados && a && (
-        <div className="aviso r"><strong>Orgânico provavelmente inflado</strong><span>O pixel atribui {brl0(cruz.dados.atual.valorMeta)} à Meta, mas só {brl0(a.pago)} dos pedidos chegaram com UTM de anúncio. Venda de anúncio sem UTM entra como orgânico.</span></div>
-      )}
+      {semOrigem && <div className="aviso r"><strong>Origem indisponível</strong><span>Nenhum pedido do período trouxe landing_url, então não dá para separar orgânico de pago pela UTM. Confira NUVEMSHOP_API_VERSION no .env e rode npm run check.</span></div>}
+      {excedeu && px && a && <div className="aviso r"><strong>Pixel acima da loja</strong><span>A Meta atribui {brl0(px.atual.valorMeta)}, mais do que a loja vendeu ({brl0(a.faturamento)}). Vendas pagas ficam limitadas ao faturamento.</span></div>}
 
       <PainelGrafico titulo="Faturamento e pedidos por dia" sub="Cada eixo tem a própria escala." pronto={Boolean(d)} destaque={{ valor: brl(a?.faturamento), atual: a?.faturamento, anterior: b?.faturamento }}
         dias={dias} series={serieFat} eixos={EIXO_FAT} rodape={compara(x => x.faturamento)} altura={300} alt="Linhas de faturamento e pedidos por dia" />
@@ -81,9 +88,15 @@ export default function TelaNuvemshop() {
       <div className="duas">
         <PainelGrafico titulo="Ticket médio por dia" pronto={Boolean(d)} destaque={{ valor: brl(a?.ticket), atual: a?.ticket, anterior: b?.ticket }}
           dias={dias} series={serieTm} eixos={EIXO_TM} rodape={compara(x => x.ticket)} altura={230} alt="Ticket médio por dia" />
-        <Secao titulo="Vendas por origem" sub="Pela UTM da página em que o cliente entrou.">
-          {!d ? <Vazio>Carregando…</Vazio> : semOrigem ? <Vazio>Sem landing_url nos pedidos.</Vazio> : <Origens fatias={d.origens} />}
-          {d && !semOrigem && <Rastreio d={d} utm={est.dados?.utm ?? null} />}
+        <Secao titulo="Vendas por origem" sub={px ? 'Pago é o que a Meta atribui aos anúncios (janela de 7 dias). O resto é orgânico e direto.' : marca ? 'Pela UTM da página de entrada: o pixel não separa por marca.' : 'Pela UTM da página de entrada.'}>
+          {cOrigem || !d || !a || !ka ? <Vazio>Carregando…</Vazio>
+            : px ? <Barras itens={[
+              { nome: 'Meta (anúncios)', valor: ka.pago, cor: COR_ORIGEM['Meta pago'], sub: `${int(comprasMeta)} compras`, texto: `${brl0(ka.pago)} · ${perc(pc(ka.pago, a.faturamento))}` },
+              ...(ka.outra > 0 ? [{ nome: 'Outra mídia paga', valor: ka.outra, cor: COR.outros, sub: 'pela UTM', texto: `${brl0(ka.outra)} · ${perc(pc(ka.outra, a.faturamento))}` }] : []),
+              { nome: 'Orgânico e direto', valor: ka.organico, cor: COR.organico, texto: `${brl0(ka.organico)} · ${perc(pc(ka.organico, a.faturamento))}` },
+            ]} total={a.faturamento} />
+            : semOrigem ? <Vazio>Sem landing_url nos pedidos.</Vazio> : <Origens fatias={d.origens} />}
+          {d && !cOrigem && <Rastreio d={d} utm={est.dados?.utm ?? null} porUtm={!px && !semOrigem} />}
         </Secao>
       </div>
 
@@ -138,13 +151,13 @@ function Origens({ fatias }: { fatias: OrigemFatia[] }) {
   )
 }
 
-function Rastreio({ d, utm }: { d: RespostaLoja; utm: RespostaEstoque['utm'] }) {
+function Rastreio({ d, utm, porUtm }: { d: RespostaLoja; utm: RespostaEstoque['utm']; porUtm: boolean }) {
   const { fbclidSemUtm: n, fbclidSemUtmValor: v, semLanding } = d.rastreio
   const ruins = utm?.problemas.length ?? 0
   return (
     <div className="rast">
-      {n > 0 && <p><i className="dot y" />{int(n)} {n === 1 ? 'pedido' : 'pedidos'} ({brl0(v)}) vieram de clique no Facebook ou Instagram sem UTM e contam como Instagram orgânico. Se forem de anúncio, o orgânico está inflado nesse valor.</p>}
-      {semLanding > 0 && <p><i className="dot n" />{int(semLanding)} {semLanding === 1 ? 'pedido' : 'pedidos'} da loja sem landing_url contam como orgânico/direto.</p>}
+      {porUtm && n > 0 && <p><i className="dot y" />{int(n)} {n === 1 ? 'pedido' : 'pedidos'} ({brl0(v)}) vieram de clique no Facebook ou Instagram sem UTM e contam como Instagram orgânico. Se forem de anúncio, o orgânico está inflado nesse valor.</p>}
+      {porUtm && semLanding > 0 && <p><i className="dot n" />{int(semLanding)} {semLanding === 1 ? 'pedido' : 'pedidos'} da loja sem landing_url contam como orgânico/direto.</p>}
       {utm && (ruins === 0
         ? <p><i className="dot g" />{utm.total ? `Nenhum problema de UTM nos ${int(utm.total)} anúncios ativos.` : 'Nenhum anúncio ativo agora para conferir a UTM.'}</p>
         : <details><summary><i className="dot r" />{ruins} de {utm.total} anúncios ativos com problema de UTM, {brl(utm.problemas.reduce((s, x) => s + x.gasto7d, 0))} gastos em 7 dias</summary>
@@ -174,10 +187,19 @@ function Produtos({ linhas }: { linhas: ProdutoLinha[] }) {
   )
 }
 
-function Barras({ itens }: { itens: { nome: string; valor: number; texto: string; sub?: string }[] }) {
-  const max = Math.max(...itens.map(i => i.valor), 1)
-  return <ul className="barras">{itens.map(i => <li key={i.nome}><div><span>{i.nome}</span><em>{i.sub}</em><strong>{i.texto}</strong></div><i><b style={{ width: `${(i.valor / max) * 100}%` }} /></i></li>)}</ul>
+// Com total, a barra mostra a fatia do total; sem, o tamanho relativo ao maior item.
+function Barras({ itens, total }: { itens: { nome: string; valor: number; texto: string; sub?: string; cor?: string }[]; total?: number }) {
+  const base = total && total > 0 ? total : Math.max(...itens.map(i => i.valor), 1)
+  return <ul className="barras">{itens.map(i => <li key={i.nome}><div><span>{i.nome}</span><em>{i.sub}</em><strong>{i.texto}</strong></div><i><b style={{ width: `${Math.min(100, (i.valor / base) * 100)}%`, background: i.cor }} /></i></li>)}</ul>
 }
+
+// Pixel primeiro, depois a outra mídia paga (UTM); o que sobra é orgânico. Nada passa do faturamento.
+function dividir(faturamento: number, meta: number, outra: number) {
+  const pago = Math.max(0, Math.min(meta, faturamento))
+  const o = Math.max(0, Math.min(outra, faturamento - pago))
+  return { pago, outra: o, organico: faturamento - pago - o }
+}
+const pc = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null)
 
 // ---------------------------------------------------------------- estoque
 const dias = (v: number | null) => (v === null ? 'sem venda' : v < 1 ? 'menos de 1 dia' : `${int(Math.floor(v))} ${Math.floor(v) === 1 ? 'dia' : 'dias'}`)
