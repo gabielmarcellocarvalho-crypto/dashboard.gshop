@@ -196,7 +196,7 @@ function Funil({ m, l }: { m: LiveMeta | null; l: LiveLoja | null }) {
 }
 
 // ---------------------------------------------------------------- feed
-const TITULO: Record<TipoEvento, string> = { pago: 'Pagamento aprovado!', pedido: 'Pedido feito', carrinho: 'Carrinho criado' }
+const TITULO: Record<TipoEvento, string> = { pago: 'Pagamento aprovado!', pedido: 'Pedido feito', carrinho: 'Carrinho no checkout' }
 const ICONE: Record<TipoEvento, string> = {
   pago: 'M5 10.5l3.2 3.2L15 7',
   pedido: 'M6 3.5h8v13l-2-1.4-2 1.4-2-1.4-2 1.4zM8 7.5h4M8 10.5h4',

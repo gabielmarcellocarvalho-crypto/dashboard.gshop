@@ -209,8 +209,9 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
       ...janela, status: 'any',
       fields: 'id,created_at,paid_at,payment_status,status,total,coupon,discount_coupon,products,shipping_address,contact_name,billing_city,billing_province',
     }), forcar, ttl),
-    // /checkouts lista os carrinhos que chegaram ao checkout e não viraram pedido.
-    comCache(`live:carrinhos:${chave}`, () => nuvemTudo('checkouts', janela), forcar, ttl).catch(e => {
+    // /checkouts lista os carrinhos que chegaram ao checkout (com e-mail) e não viraram pedido; a API não tem carrinho antes disso.
+    // Pela atualização, não pela criação: quem volta durante a live a um checkout de outro dia também conta.
+    comCache(`live:carrinhos:${chave}`, () => nuvemTudo('checkouts', { updated_at_min: isoSP(ini), ...(fim ? { updated_at_max: isoSP(fim) } : {}) }), forcar, ttl).catch(e => {
       console.warn('[live] carrinhos indisponíveis:', e instanceof FalhaFonte ? e.message : 'falha de rede')
       carrinhosOk = false
       return { dados: [] as Linha[], em: Date.now() }
@@ -220,13 +221,16 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
   const achar = indexar(cat.dados)
   const pedidos = peds.dados.filter(o => o.status !== 'cancelled' && o.payment_status !== 'voided')
   const pagos = pedidos.filter(o => o.payment_status === 'paid')
+  // Checkout esvaziado não é carrinho. O horário é o da criação, ou o da volta se foi criado antes da live.
+  const carrinhos = carts.dados.filter(c => itens(c).length && (!fim || lerData(c.updated_at) <= fim))
+  const quando = (c: Linha) => (lerData(c.created_at) >= ini ? c.created_at : c.updated_at)
 
   const eventos: LiveEvento[] = []
   for (const o of pedidos) {
     eventos.push(evento(`p${o.id}`, 'pedido', o.created_at, o))
     if (o.payment_status === 'paid') eventos.push(evento(`v${o.id}`, 'pago', o.paid_at ?? o.created_at, o))
   }
-  for (const c of carts.dados) eventos.push(evento(`c${c.id}`, 'carrinho', c.created_at, c))
+  for (const c of carrinhos) eventos.push(evento(`c${c.id}`, 'carrinho', quando(c), c))
   eventos.sort((a, b) => b.em.localeCompare(a.em))
 
   const cupons = new Map<string, LiveCupom>()
@@ -254,7 +258,7 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
     }
   }
   for (const o of pedidos) somar(o, o.payment_status === 'paid' ? 'vendidos' : 'aguardando')
-  for (const c of carts.dados) somar(c, 'carrinho')
+  for (const c of carrinhos) somar(c, 'carrinho')
   const top = [...prods.values()].sort((a, b) => (b.vendidos + b.aguardando + b.carrinho) - (a.vendidos + a.aguardando + a.carrinho) || b.vendidos - a.vendidos).slice(0, 8)
   const produtos = await Promise.all(top.map(async ({ canon, ...p }): Promise<LiveProduto> => {
     if (!canon) return { ...p, estoque: null, acabando: [] }
@@ -269,7 +273,7 @@ async function lojaLive(ini: number, fim: number | null, forcar: boolean): Promi
     em: Math.min(peds.em, carts.em),
     loja: {
       // Todo pedido passou por um carrinho: carrinhos criados = os que ficaram + os que viraram pedido.
-      carrinhos: carts.dados.length + pedidos.length, pedidos: pedidos.length, vendas: pagos.length, faturamento,
+      carrinhos: carrinhos.length + pedidos.length, pedidos: pedidos.length, vendas: pagos.length, faturamento,
       ticket: pagos.length ? faturamento / pagos.length : null, eventos: eventos.slice(0, 60),
       cupons: [...cupons.values()].sort((a, b) => b.usos - a.usos || b.faturamento - a.faturamento), produtos, carrinhosOk,
     },
