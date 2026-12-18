@@ -42,10 +42,12 @@ async function campanhasLive(forcar: boolean): Promise<CampLive[]> {
 }
 
 // Entrega por hora dos últimos 30 dias: as horas com impressão desenham as sessões de live.
+// level=campaign, não account: no nível da conta a Meta só devolve o dia de hoje depois que ele fecha,
+// e a live em andamento sumia (a tela mostrava a live anterior como encerrada).
 async function horasLive(conta: string, ids: string[], forcar: boolean) {
   const ate = hojeSP()
   return comCache(`live:horas:${conta}:${ids.join(',')}:${ate}`, () => metaTudo(`${conta}/insights`, {
-    level: 'account', fields: 'spend,impressions,inline_link_clicks,actions', limit: '500',
+    level: 'campaign', fields: 'spend,impressions,inline_link_clicks,actions', limit: '500',
     time_range: JSON.stringify({ since: somarDias(ate, -29), until: ate }), time_increment: '1',
     breakdowns: 'hourly_stats_aggregated_by_advertiser_time_zone', use_unified_attribution_setting: 'true',
     filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: ids }]),
@@ -107,8 +109,9 @@ async function metaLive(forcar: boolean) {
     tempos.push(h.em, a.em)
     const trocas = a.dados.filter(x => ids.has(String(x.object_id)) && /run_status/.test(String(x.event_type))).map(x => {
       let novo = ''
-      try { const e = JSON.parse(String(x.extra_data ?? '{}')); novo = String(e.new_value ?? e.run_status?.new_value ?? '') } catch { /* sem detalhe */ }
-      return { em: lerData(x.event_time), ligou: /^(ativa|active|1)$/i.test(novo) }
+      // run_status numérico (1 = ativo) vem antes do texto, que muda com o idioma da conta ("Ativo", "Active").
+      try { const e = JSON.parse(String(x.extra_data ?? '{}')); novo = String(e.run_status?.new_value ?? e.new_value ?? '') } catch { /* sem detalhe */ }
+      return { em: lerData(x.event_time), ligou: /^(ativ[oa]|active|1)$/i.test(novo) }
     }).filter(t => Number.isFinite(t.em))
     return { conta, minhas, horas: h.dados, trocas }
   }))
@@ -130,9 +133,10 @@ async function metaLive(forcar: boolean) {
   }
 
   // Alcance e visitas ao perfil não existem por hora: vêm do dia da live. Campanha de live costuma rodar só durante a live.
+  // Por campanha (a conta não devolve o dia em andamento); com mais de uma campanha de live o alcance é somado.
   const dias = await Promise.all(porConta.map(p => comCache(`live:dia:${p.conta}:${diaSP(ini)}:${diaSP(fim)}:${p.minhas.map(c => c.id).join(',')}`,
     () => metaTudo(`${p.conta}/insights`, {
-      level: 'account', fields: 'spend,impressions,reach,inline_link_clicks,actions,instagram_profile_visits',
+      level: 'campaign', fields: 'spend,impressions,reach,inline_link_clicks,actions,instagram_profile_visits',
       time_range: JSON.stringify({ since: diaSP(ini), until: diaSP(fim) }), use_unified_attribution_setting: 'true',
       filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: p.minhas.map(c => c.id) }]),
     }), forcar, janela.fim ? 10 * MIN : TTL_META)))
